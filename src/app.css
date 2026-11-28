@@ -2,3 +2,14 @@
 @plugin "daisyui" {
   themes: corporate --default, dark;
 }
+
+@layer base {
+  :root,
+  [data-theme="corporate"],
+  [data-theme="dark"] {
+    --radius-box: 0.75rem;
+    --radius-field: 0.5rem;
+    --radius-selector: 0.5rem;
+    --border: 1px;
+  }
+}

@@ -199,7 +199,7 @@
               </h3>
               <div class="flex flex-wrap gap-1.5">
                 {#each educationList as edu}
-                  <span class="inline-block rounded-md bg-base-200 border border-base-300 px-2.5 py-1 text-xs font-medium text-base-content leading-snug">
+                  <span class="inline-block rounded-field bg-base-200 border border-base-300 px-2.5 py-1 text-xs font-medium text-base-content leading-snug">
                     {edu}
                   </span>
                 {/each}
@@ -238,7 +238,7 @@
                   <div class="space-y-1.5 min-w-0">
                     <p class="leading-relaxed text-base-content/85 break-words">{req.nama}</p>
                     {#if req.jenis_formasi_nama}
-                      <span class="inline-block rounded bg-error/15 text-error px-2 py-0.5 text-xs font-medium">
+                      <span class="inline-block rounded-field bg-error/15 text-error px-2 py-0.5 text-xs font-medium">
                         Wajib bagi {req.jenis_formasi_nama}
                       </span>
                     {/if}
