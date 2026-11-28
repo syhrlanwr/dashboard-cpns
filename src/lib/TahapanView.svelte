@@ -1,7 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { AlertCircle, Calendar, ExternalLink, RefreshCw } from '@lucide/svelte';
-  import SearchableSelect from './SearchableSelect.svelte';
+  import { AlertCircle, Check, ExternalLink, RefreshCw } from '@lucide/svelte';
 
   let instansiList = $state([]);
   let selectedInstansi = $state('');
@@ -93,29 +92,33 @@
       </p>
     </div>
 
-    <div class="flex items-center gap-2 w-full sm:w-auto">
-      {#if instansiOptions.length > 0}
-        <div class="flex-1 min-w-0 sm:w-96">
-          <SearchableSelect
-            options={instansiOptions}
-            bind:value={selectedInstansi}
-            label="Pilih instansi untuk melihat jadwal"
-            placeholder="Pilih instansi..."
-            searchPlaceholder="Cari instansi..."
-          />
-        </div>
-      {/if}
-      <button
-        type="button"
-        class="btn btn-sm btn-outline border-base-300 shrink-0"
-        aria-label="Perbarui jadwal seleksi"
-        onclick={() => fetchTahapan(true)}
-        disabled={loading}
-      >
-        <RefreshCw class="w-4 h-4 {loading ? 'animate-spin motion-reduce:animate-none' : ''}" aria-hidden="true" />
-      </button>
-    </div>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline shrink-0"
+      aria-label="Perbarui jadwal seleksi"
+      onclick={() => fetchTahapan(true)}
+      disabled={loading}
+    >
+      <RefreshCw class="w-4 h-4 {loading ? 'animate-spin motion-reduce:animate-none' : ''}" aria-hidden="true" />
+      <span class="hidden sm:inline">Perbarui</span>
+    </button>
   </div>
+
+  {#if instansiOptions.length > 0}
+    <div role="group" aria-label="Pilih instansi" class="flex flex-wrap gap-2">
+      {#each instansiOptions as inst (inst)}
+        {@const active = selectedInstansi === inst}
+        <button
+          type="button"
+          class="btn btn-sm {active ? 'btn-primary shadow-xs' : 'btn-outline'}"
+          aria-pressed={active}
+          onclick={() => (selectedInstansi = inst)}
+        >
+          {inst}
+        </button>
+      {/each}
+    </div>
+  {/if}
 
   {#if errorMsg}
     <div role="alert" class="alert alert-error">
@@ -124,74 +127,100 @@
       <button type="button" class="btn btn-sm" onclick={() => fetchTahapan(true)}>Coba lagi</button>
     </div>
   {:else if loading}
-    <div class="space-y-2.5" role="status" aria-busy="true" aria-label="Memuat jadwal seleksi">
-      {#each Array.from({ length: 4 }) as _, i (i)}
-        <div class="card bg-base-100 border border-base-300 p-4 space-y-2">
-          <div class="h-4 w-1/2 bg-base-300/70 rounded animate-pulse motion-reduce:animate-none"></div>
-          <div class="h-3 w-1/3 bg-base-300/50 rounded animate-pulse motion-reduce:animate-none"></div>
+    <div class="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4" role="status" aria-busy="true" aria-label="Memuat jadwal seleksi">
+      {#each Array.from({ length: 5 }) as _, i (i)}
+        <div class="flex items-center gap-3">
+          <div class="w-5 h-5 rounded-full bg-base-300/70 animate-pulse motion-reduce:animate-none shrink-0"></div>
+          <div class="flex-1 space-y-1.5">
+            <div class="h-3.5 w-1/2 bg-base-300/70 rounded animate-pulse motion-reduce:animate-none"></div>
+            <div class="h-3 w-1/3 bg-base-300/50 rounded animate-pulse motion-reduce:animate-none"></div>
+          </div>
         </div>
       {/each}
     </div>
   {:else if activeTahapan.length === 0}
-    <div role="status" class="card bg-base-100 border border-base-300 p-8 text-center text-sm text-base-content/60">
+    <div role="status" class="bg-base-100 border border-base-300 rounded-box p-8 text-center text-sm text-base-content/75">
       Belum ada jadwal tahapan yang dipublikasikan untuk instansi ini.
     </div>
   {:else}
-    <ol class="space-y-2.5">
-      {#each activeTahapan as step, idx (step.id || idx)}
-        {@const status = getStatus(step.tanggal_mulai, step.tanggal_akhir)}
-        {@const link = normalizeLink(step.link)}
-        <li
-          class="card bg-base-100 border {status === 'active'
-            ? 'border-primary ring-1 ring-primary/20'
-            : 'border-base-300'}"
-        >
-          <div class="card-body p-4 flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-start gap-3 min-w-0">
+    <div class="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 shadow-xs">
+      <ol class="relative">
+        {#each activeTahapan as step, idx (step.id || idx)}
+          {@const status = getStatus(step.tanggal_mulai, step.tanggal_akhir)}
+          {@const link = normalizeLink(step.link)}
+          {@const isLast = idx === activeTahapan.length - 1}
+          <li class="relative pl-8 {isLast ? 'pb-0' : 'pb-4'}">
+            {#if !isLast}
               <span
-                class="badge badge-sm shrink-0 mt-0.5 {status === 'active'
-                  ? 'badge-primary'
-                  : status === 'past'
-                    ? 'badge-ghost'
-                    : 'badge-outline'}"
-              >
+                class="absolute left-[9px] top-5 bottom-0 w-0.5 {status === 'past'
+                  ? 'bg-primary/50'
+                  : 'bg-base-300'}"
+                aria-hidden="true"
+              ></span>
+            {/if}
+
+            <!-- Timeline Dot -->
+            <span
+              class="absolute left-0 top-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold {status === 'active'
+                ? 'bg-primary text-primary-content ring-4 ring-primary/20'
+                : status === 'past'
+                  ? 'bg-primary/20 text-lime-800 dark:text-lime-300'
+                  : 'bg-base-100 border-2 border-base-300 text-base-content/75'}"
+              aria-hidden="true"
+            >
+              {#if status === 'past'}
+                <Check class="w-3 h-3" />
+              {:else}
                 {idx + 1}
-              </span>
-              <div class="space-y-1 min-w-0">
-                <h3 class="font-semibold text-sm leading-snug break-words">
+              {/if}
+            </span>
+
+            <!-- Compact Content Row -->
+            <div
+              class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-4 rounded-field px-2.5 py-1.5 -mt-1 {status === 'active'
+                ? 'bg-primary/10'
+                : ''}"
+            >
+              <div class="min-w-0">
+                <h3
+                  class="text-sm leading-snug break-words {status === 'active'
+                    ? 'font-bold text-lime-900 dark:text-lime-200'
+                    : status === 'past'
+                      ? 'font-medium text-base-content/65'
+                      : 'font-semibold text-base-content'}"
+                >
                   {step.nama || 'Pengumuman & Portal Resmi Instansi'}
                 </h3>
-                <p class="text-xs text-base-content/65 flex items-center gap-1.5">
-                  <Calendar class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{formatDateRange(step.tanggal_mulai, step.tanggal_akhir)}</span>
+                <p class="text-xs text-base-content/75 tabular-nums mt-0.5">
+                  {formatDateRange(step.tanggal_mulai, step.tanggal_akhir)}
                 </p>
               </div>
-            </div>
 
-            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t border-base-200 sm:border-t-0">
-              {#if status === 'active'}
-                <span class="badge badge-sm badge-success badge-soft font-semibold">Berlangsung</span>
-              {:else if status === 'past'}
-                <span class="badge badge-sm badge-ghost">Selesai</span>
-              {:else}
-                <span class="badge badge-sm badge-info badge-soft">Akan Datang</span>
-              {/if}
+              <div class="flex items-center gap-2 shrink-0">
+                {#if status === 'active'}
+                  <span class="badge badge-xs badge-primary font-semibold">Berlangsung</span>
+                {:else if status === 'past'}
+                  <span class="badge badge-xs badge-ghost text-base-content/75">Selesai</span>
+                {:else}
+                  <span class="badge badge-xs badge-outline">Akan Datang</span>
+                {/if}
 
-              {#if link}
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-sm sm:btn-xs btn-outline border-base-300"
-                >
-                  <span>Buka</span>
-                  <ExternalLink class="w-3 h-3" aria-hidden="true" />
-                </a>
-              {/if}
+                {#if link}
+                  <a
+                    href={link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-xs btn-outline"
+                  >
+                    <span>Buka</span>
+                    <ExternalLink class="w-3 h-3" aria-hidden="true" />
+                  </a>
+                {/if}
+              </div>
             </div>
-          </div>
-        </li>
-      {/each}
-    </ol>
+          </li>
+        {/each}
+      </ol>
+    </div>
   {/if}
 </section>
