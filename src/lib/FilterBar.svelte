@@ -38,16 +38,16 @@
 <section aria-labelledby="filter-heading" class="card bg-base-100 border border-base-300 shadow-xs">
   <h2 id="filter-heading" class="sr-only">Filter dan Urutkan Formasi</h2>
   <div class="card-body p-3.5 sm:p-4 gap-3">
+    <!-- Row 1: Search + Mobile Toggle + Desktop Eligibility -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3">
-      <!-- Search + Mobile Filter Toggle -->
-      <div class="flex items-center gap-2 md:col-span-2">
+      <div class="flex items-center gap-2 md:col-span-2 lg:col-span-3">
         <label class="input input-sm input-bordered flex items-center gap-2 flex-1 min-w-0">
           <Search class="w-4 h-4 text-base-content/50 shrink-0" aria-hidden="true" />
           <input
             type="search"
             class="grow min-w-0"
             aria-label="Cari jabatan, instansi, pendidikan, atau lokasi"
-            placeholder="Cari jabatan, instansi, pendidikan..."
+            placeholder="Cari jabatan, instansi, pendidikan, lokasi..."
             bind:value={searchQuery}
           />
         </label>
@@ -69,47 +69,11 @@
         </button>
       </div>
 
-      <!-- Dropdowns + Eligibility: collapsible on mobile, always visible on md+ -->
       <div
-        id="mobile-filter-dropdowns"
-        class="{mobileFiltersOpen
-          ? 'grid'
-          : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 md:col-span-2 lg:col-span-4 lg:grid-cols-4 gap-2.5 sm:gap-3"
+        class="{mobileFiltersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 md:col-span-2 lg:col-span-3 gap-2.5 sm:gap-3"
       >
-        <SearchableSelect
-          options={instansiOptions}
-          bind:value={selectedInstansi}
-          label="Filter instansi"
-          placeholder={`Semua Instansi (${instansiOptions.length})`}
-          searchPlaceholder="Cari instansi..."
-        />
-
-        <SearchableSelect
-          options={pendidikanOptions}
-          bind:value={selectedPendidikan}
-          label="Filter kualifikasi pendidikan"
-          placeholder={`Semua Pendidikan (${pendidikanOptions.length})`}
-          searchPlaceholder="Cari jurusan / pendidikan..."
-        />
-
-        <SearchableSelect
-          options={jenisFormasiOptions}
-          bind:value={selectedJenisFormasi}
-          label="Filter jenis formasi"
-          placeholder="Semua Jenis Formasi"
-          searchPlaceholder="Cari jenis formasi..."
-        />
-
-        <SearchableSelect
-          options={lokasiOptions}
-          bind:value={selectedLokasi}
-          label="Filter lokasi formasi"
-          placeholder={`Semua Lokasi (${lokasiOptions.length})`}
-          searchPlaceholder="Cari lokasi..."
-        />
-
-        <label class="input input-sm input-bordered flex items-center gap-2 w-full sm:col-span-1 lg:col-span-2">
-          <span class="text-xs text-base-content/60 shrink-0">Usia Anda:</span>
+        <label class="input input-sm input-bordered flex items-center gap-2 w-full">
+          <span class="text-xs text-base-content/65 shrink-0">Usia Anda:</span>
           <input
             type="number"
             min="18"
@@ -119,11 +83,11 @@
             placeholder="cth. 25"
             bind:value={userAge}
           />
-          <span class="text-xs text-base-content/50 shrink-0">thn</span>
+          <span class="text-xs text-base-content/55 shrink-0">thn</span>
         </label>
 
         <select
-          class="select select-sm select-bordered w-full text-xs sm:col-span-1 lg:col-span-2"
+          class="select select-sm select-bordered w-full text-xs"
           aria-label="Filter gaji minimal"
           bind:value={minSalary}
         >
@@ -137,11 +101,50 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-base-200/70">
+    <!-- Row 2: 4 Searchable Dropdowns -->
+    <div
+      id="mobile-filter-dropdowns"
+      class="{mobileFiltersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"
+    >
+      <SearchableSelect
+        options={instansiOptions}
+        bind:value={selectedInstansi}
+        label="Filter instansi"
+        placeholder={`Semua Instansi (${instansiOptions.length})`}
+        searchPlaceholder="Cari instansi..."
+      />
+
+      <SearchableSelect
+        options={pendidikanOptions}
+        bind:value={selectedPendidikan}
+        label="Filter kualifikasi pendidikan"
+        placeholder={`Semua Pendidikan (${pendidikanOptions.length})`}
+        searchPlaceholder="Cari jurusan / pendidikan..."
+      />
+
+      <SearchableSelect
+        options={jenisFormasiOptions}
+        bind:value={selectedJenisFormasi}
+        label="Filter jenis formasi"
+        placeholder="Semua Jenis Formasi"
+        searchPlaceholder="Cari jenis formasi..."
+      />
+
+      <SearchableSelect
+        options={lokasiOptions}
+        bind:value={selectedLokasi}
+        label="Filter lokasi formasi"
+        placeholder={`Semua Lokasi (${lokasiOptions.length})`}
+        searchPlaceholder="Cari lokasi..."
+      />
+    </div>
+
+    <!-- Row 3: Quick Toggles & Sort -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-base-200">
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="btn btn-sm lg:btn-xs {onlyFavorites ? 'btn-warning' : 'btn-outline'}"
+          class="btn btn-sm lg:btn-xs {onlyFavorites ? 'btn-warning' : 'btn-outline border-base-300'}"
           aria-pressed={onlyFavorites}
           onclick={() => (onlyFavorites = !onlyFavorites)}
         >
@@ -158,7 +161,7 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <label for="sort-by" class="text-xs text-base-content/60 shrink-0">Urutkan:</label>
+        <label for="sort-by" class="text-xs text-base-content/65 shrink-0">Urutkan:</label>
         <select id="sort-by" class="select select-sm lg:select-xs select-bordered" bind:value={sortBy}>
           <option value="kuota-desc">Kuota Terbanyak</option>
           <option value="gaji-desc">Gaji Tertinggi</option>

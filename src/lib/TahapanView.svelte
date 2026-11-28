@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { AlertCircle, Calendar, ExternalLink, RefreshCw } from '@lucide/svelte';
+  import SearchableSelect from './SearchableSelect.svelte';
 
   let instansiList = $state([]);
   let selectedInstansi = $state('');
@@ -68,6 +69,10 @@
     fetchTahapan(false);
   });
 
+  const instansiOptions = $derived(
+    instansiList.map((inst) => inst.rekrutmen_instansi_nama).filter(Boolean)
+  );
+
   const activeTahapan = $derived.by(() => {
     const found = instansiList.find((x) => x.rekrutmen_instansi_nama === selectedInstansi);
     if (!found || !Array.isArray(found.rekrutmen_tahapan)) return [];
@@ -89,16 +94,16 @@
     </div>
 
     <div class="flex items-center gap-2 w-full sm:w-auto">
-      {#if instansiList.length > 0}
-        <select
-          class="select select-sm select-bordered flex-1 min-w-0 sm:w-72"
-          aria-label="Pilih instansi untuk melihat jadwal"
-          bind:value={selectedInstansi}
-        >
-          {#each instansiList as inst}
-            <option value={inst.rekrutmen_instansi_nama}>{inst.rekrutmen_instansi_nama}</option>
-          {/each}
-        </select>
+      {#if instansiOptions.length > 0}
+        <div class="flex-1 min-w-0 sm:w-96">
+          <SearchableSelect
+            options={instansiOptions}
+            bind:value={selectedInstansi}
+            label="Pilih instansi untuk melihat jadwal"
+            placeholder="Pilih instansi..."
+            searchPlaceholder="Cari instansi..."
+          />
+        </div>
       {/if}
       <button
         type="button"
