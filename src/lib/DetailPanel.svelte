@@ -29,6 +29,7 @@
   let draftNote = $state('');
   let savingNote = $state(false);
   let noteSaved = $state(false);
+  let lastItemId = $state(null);
 
   const tabs = [
     { id: 'ringkasan', label: 'Ringkasan & Tugas' },
@@ -37,9 +38,12 @@
   ];
 
   $effect(() => {
-    item?.id;
+    const currentId = item?.id ?? null;
+    if (currentId !== lastItemId) {
+      lastItemId = currentId;
+      noteSaved = false;
+    }
     draftNote = note || '';
-    noteSaved = false;
   });
 
   async function handleSaveNote() {
@@ -74,7 +78,7 @@
     <div class="max-w-xs space-y-2">
       <Briefcase class="w-10 h-10 mx-auto text-base-content/30" aria-hidden="true" />
       <h2 class="font-semibold text-base">Pilih Formasi</h2>
-      <p class="text-sm text-base-content/60">
+      <p class="text-sm text-base-content/75">
         Klik salah satu formasi di daftar untuk melihat rincian kuota, gaji, kualifikasi pendidikan, deskripsi pekerjaan, dan persyaratannya.
       </p>
     </div>
@@ -133,7 +137,7 @@
             aria-selected={selected}
             aria-controls={`panel-${tab.id}`}
             tabindex={selected ? 0 : -1}
-            class="tab text-xs sm:text-sm font-medium gap-1.5 {selected ? 'tab-active text-primary font-semibold' : ''}"
+            class="tab text-xs sm:text-sm font-medium gap-1.5 {selected ? 'tab-active text-lime-700 dark:text-lime-400 font-semibold' : ''}"
             onclick={() => (activeTab = tab.id)}
             onkeydown={(e) => handleTabKeydown(e, idx)}
           >
@@ -159,7 +163,7 @@
             <div class="rounded-box bg-base-200/70 p-3 flex items-start gap-2.5">
               <Users class="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
               <div class="min-w-0">
-                <div class="text-xs text-base-content/60">Kuota Kebutuhan</div>
+                <div class="text-xs text-base-content/75">Kuota Kebutuhan</div>
                 <div class="font-bold text-sm">{formatNumber(item.jumlah)} orang</div>
               </div>
             </div>
@@ -167,7 +171,7 @@
             <div class="rounded-box bg-base-200/70 p-3 flex items-start gap-2.5">
               <Wallet class="w-4 h-4 text-success mt-0.5 shrink-0" aria-hidden="true" />
               <div class="min-w-0">
-                <div class="text-xs text-base-content/60">Rentang Penghasilan</div>
+                <div class="text-xs text-base-content/75">Rentang Penghasilan</div>
                 <div class="font-bold text-sm">{formatSalaryRange(item.penghasilan_min, item.penghasilan_max)}</div>
               </div>
             </div>
@@ -175,7 +179,7 @@
             <div class="rounded-box bg-base-200/70 p-3 flex items-start gap-2.5">
               <MapPin class="w-4 h-4 text-secondary mt-0.5 shrink-0" aria-hidden="true" />
               <div class="min-w-0">
-                <div class="text-xs text-base-content/60">Lokasi Formasi</div>
+                <div class="text-xs text-base-content/75">Lokasi Formasi</div>
                 <div class="font-semibold text-sm break-words">{item.lokasi_formasi || '-'}</div>
               </div>
             </div>
@@ -183,7 +187,7 @@
             <div class="rounded-box bg-base-200/70 p-3 flex items-start gap-2.5">
               <Calendar class="w-4 h-4 text-info mt-0.5 shrink-0" aria-hidden="true" />
               <div class="min-w-0">
-                <div class="text-xs text-base-content/60">Batas Usia</div>
+                <div class="text-xs text-base-content/75">Batas Usia</div>
                 <div class="font-semibold text-sm">
                   {item.usia_min ?? '-'} – {item.usia_max ?? '-'} tahun
                 </div>
@@ -193,7 +197,7 @@
 
           {#if educationList.length > 0}
             <div class="space-y-2">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/75 flex items-center gap-1.5">
                 <GraduationCap class="w-4 h-4" aria-hidden="true" />
                 Kualifikasi Pendidikan ({educationList.length})
               </h3>
@@ -209,7 +213,7 @@
 
           {#if item.jobdesc}
             <div class="space-y-1.5">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/75 flex items-center gap-1.5">
                 <FileText class="w-4 h-4" aria-hidden="true" />
                 Deskripsi Pekerjaan
               </h3>
@@ -226,7 +230,7 @@
           aria-labelledby="tab-persyaratan"
           class="space-y-2.5 pt-1"
         >
-          <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/75 flex items-center gap-1.5">
             <CheckCircle2 class="w-4 h-4" aria-hidden="true" />
             Daftar Persyaratan ({reqCount})
           </h3>
@@ -247,7 +251,7 @@
               {/each}
             </ul>
           {:else}
-            <p class="text-sm text-base-content/60">Tidak ada rincian persyaratan khusus.</p>
+            <p class="text-sm text-base-content/75">Tidak ada rincian persyaratan khusus.</p>
           {/if}
         </div>
       {:else}
@@ -257,7 +261,7 @@
           aria-labelledby="tab-catatan"
           class="space-y-2.5 pt-1"
         >
-          <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/75 flex items-center gap-1.5">
             <StickyNote class="w-4 h-4" aria-hidden="true" />
             Catatan Pribadi
           </h3>

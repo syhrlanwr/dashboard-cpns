@@ -29,6 +29,7 @@
 
   const PAGE_SIZE = 20;
   const THEME_KEY = 'casn-2026-theme';
+  const FAVORITES_KEY = 'casn-2026-favorites-v1';
 
   let theme = $state('corporate');
   let activeView = $state('formasi');
@@ -60,67 +61,92 @@
 
   const favoriteIds = $derived(Object.keys(favoritesMap));
 
-  async function loadFavorites() {
+  function persistFavorites(nextMap) {
+    favoritesMap = nextMap;
     try {
-      const res = await fetch('/api/favorites');
-      const payload = await res.json();
-      if (res.ok && !payload.error && Array.isArray(payload.favorites)) {
-        const next = {};
-        for (const fav of payload.favorites) {
-          next[fav.formasi_id] = { note: fav.note || '', updated_at: fav.updated_at };
-        }
-        favoritesMap = next;
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(nextMap));
+    } catch {
+      errorMsg = 'Gagal menyimpan ke penyimpanan browser.';
+    }
+  }
+
+  function loadFavorites() {
+    try {
+      const raw = localStorage.getItem(FAVORITES_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        favoritesMap = parsed;
       }
     } catch {
-      // Keep current map if offline
+      favoritesMap = {};
     }
   }
 
-  async function toggleFavorite(id) {
-    const nextFav = !favoritesMap[id];
-    try {
-      const res = await fetch(`/api/favorites/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ favorite: nextFav }),
-      });
-      const payload = await res.json();
-      if (!res.ok || payload.error) {
-        throw new Error(payload.message || 'Gagal memperbarui favorit.');
-      }
-      if (nextFav && payload.item) {
-        favoritesMap = {
-          ...favoritesMap,
-          [id]: { note: payload.item.note || '', updated_at: payload.item.updated_at },
-        };
-      } else {
-        const copy = { ...favoritesMap };
-        delete copy[id];
-        favoritesMap = copy;
-      }
-    } catch (err) {
-      errorMsg = err?.message || 'Gagal memperbarui favorit.';
-    }
-  }
-
-  async function saveNote(id, note) {
-    try {
-      const res = await fetch(`/api/favorites/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ favorite: true, note }),
-      });
-      const payload = await res.json();
-      if (!res.ok || payload.error || !payload.item) {
-        throw new Error(payload.message || 'Gagal menyimpan catatan.');
-      }
-      favoritesMap = {
+  function toggleFavorite(id) {
+    if (favoritesMap[id]) {
+      const copy = { ...favoritesMap };
+      delete copy[id];
+      persistFavorites(copy);
+    } else {
+      persistFavorites({
         ...favoritesMap,
-        [id]: { note: payload.item.note || '', updated_at: payload.item.updated_at },
-      };
+        [id]: { note: '', updated_at: Date.now() },
+      });
+    }
+  }
+
+  function saveNote(id, note) {
+    persistFavorites({
+      ...favoritesMap,
+      [id]: { note: String(note || ''), updated_at: Date.now() },
+    });
+  }
+
+  function exportFavoritesBackup() {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      favorites: favoritesMap,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `favorit-casn-2026-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  async function importFavoritesBackup(file) {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      errorMsg = 'Ukuran file backup terlalu besar (maksimal 2 MB).';
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const incoming = parsed?.favorites;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+        throw new Error('Format file backup tidak valid.');
+      }
+      const merged = { ...favoritesMap };
+      for (const [id, entry] of Object.entries(incoming)) {
+        if (id === '__proto__' || id === 'constructor' || id === 'prototype') continue;
+        if (entry && typeof entry === 'object') {
+          merged[id] = {
+            note: typeof entry.note === 'string' ? entry.note : '',
+            updated_at: Number(entry.updated_at) || Date.now(),
+          };
+        }
+      }
+      persistFavorites(merged);
+      errorMsg = '';
     } catch (err) {
-      errorMsg = err?.message || 'Gagal menyimpan catatan.';
-      throw err;
+      errorMsg = err?.message || 'Gagal membaca file backup.';
     }
   }
 
@@ -333,7 +359,7 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
-          class="w-9 h-9 sm:w-10 sm:h-10 rounded-box bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-box bg-primary text-primary-content flex items-center justify-center shrink-0 shadow-xs"
           aria-hidden="true"
         >
           <Landmark class="w-4 h-4 sm:w-5 sm:h-5" />
@@ -476,6 +502,8 @@
         favoriteCount={favoriteIds.length}
         {hasActiveFilters}
         onReset={resetFilters}
+        onExportBackup={exportFavoritesBackup}
+        onImportBackup={importFavoritesBackup}
       />
 
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

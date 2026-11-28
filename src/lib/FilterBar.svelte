@@ -1,5 +1,5 @@
 <script>
-  import { Bookmark, FilterX, Search, SlidersHorizontal } from '@lucide/svelte';
+  import { Bookmark, Download, FilterX, Search, SlidersHorizontal, Upload } from '@lucide/svelte';
   import SearchableSelect from './SearchableSelect.svelte';
 
   let {
@@ -19,7 +19,19 @@
     favoriteCount = 0,
     hasActiveFilters = false,
     onReset,
+    onExportBackup,
+    onImportBackup,
   } = $props();
+
+  let fileInputEl = $state(null);
+
+  function handleFileChange(e) {
+    const file = e.currentTarget?.files?.[0];
+    if (file) {
+      onImportBackup?.(file);
+      e.currentTarget.value = '';
+    }
+  }
 
   let mobileFiltersOpen = $state(false);
 
@@ -42,7 +54,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3">
       <div class="flex items-center gap-2 md:col-span-2 lg:col-span-3">
         <label class="input input-sm input-bordered flex items-center gap-2 flex-1 min-w-0">
-          <Search class="w-4 h-4 text-base-content/50 shrink-0" aria-hidden="true" />
+          <Search class="w-4 h-4 text-base-content/70 shrink-0" aria-hidden="true" />
           <input
             type="search"
             class="grow min-w-0"
@@ -83,7 +95,7 @@
             placeholder="cth. 25"
             bind:value={userAge}
           />
-          <span class="text-xs text-base-content/55 shrink-0">thn</span>
+          <span class="text-xs text-base-content/70 shrink-0">thn</span>
         </label>
 
         <select
@@ -158,6 +170,35 @@
             Reset
           </button>
         {/if}
+
+        {#if favoriteCount > 0}
+          <button
+            type="button"
+            class="btn btn-sm lg:btn-xs btn-ghost text-base-content/75"
+            title="Simpan backup favorit & catatan ke file"
+            onclick={onExportBackup}
+          >
+            <Download class="w-3.5 h-3.5" aria-hidden="true" />
+            <span class="hidden sm:inline">Backup</span>
+          </button>
+        {/if}
+
+        <input
+          bind:this={fileInputEl}
+          type="file"
+          accept="application/json,.json"
+          class="hidden"
+          onchange={handleFileChange}
+        />
+        <button
+          type="button"
+          class="btn btn-sm lg:btn-xs btn-ghost text-base-content/75"
+          title="Pulihkan favorit & catatan dari file backup"
+          onclick={() => fileInputEl?.click()}
+        >
+          <Upload class="w-3.5 h-3.5" aria-hidden="true" />
+          <span class="hidden sm:inline">Pulihkan</span>
+        </button>
       </div>
 
       <div class="flex items-center gap-2">
