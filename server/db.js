@@ -35,12 +35,7 @@ export function getDb() {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
-    CREATE TABLE IF NOT EXISTS favorites (
-      formasi_id TEXT PRIMARY KEY,
-      note TEXT NOT NULL DEFAULT '',
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    );
+    DROP TABLE IF EXISTS favorites;
   `);
 
   dbInstance = db;
@@ -111,13 +106,6 @@ export function replaceAllFormasi(items, syncedAt) {
   }
 }
 
-export function listFavorites() {
-  const db = getDb();
-  return db
-    .prepare(`SELECT formasi_id, note, created_at, updated_at FROM favorites ORDER BY updated_at DESC`)
-    .all();
-}
-
 export function getTahapanCache() {
   const db = getDb();
   const dataRow = db.prepare(`SELECT value FROM sync_meta WHERE key = 'tahapan_data'`).get();
@@ -149,32 +137,4 @@ export function saveTahapanCache(data, syncedAt) {
     db.exec('ROLLBACK');
     throw err;
   }
-}
-
-export function upsertFavorite(formasiId, { favorite = true, note } = {}) {
-  const db = getDb();
-  if (!favorite) {
-    db.prepare(`DELETE FROM favorites WHERE formasi_id = ?`).run(formasiId);
-    return null;
-  }
-
-  const now = Date.now();
-  const existing = db
-    .prepare(`SELECT formasi_id, note, created_at FROM favorites WHERE formasi_id = ?`)
-    .get(formasiId);
-
-  const nextNote = note !== undefined ? String(note) : existing?.note ?? '';
-  const createdAt = existing?.created_at ?? now;
-
-  db.prepare(`
-    INSERT INTO favorites (formasi_id, note, created_at, updated_at)
-    VALUES (?, ?, ?, ?)
-    ON CONFLICT(formasi_id) DO UPDATE SET
-      note = excluded.note,
-      updated_at = excluded.updated_at
-  `).run(formasiId, nextNote, createdAt, now);
-
-  return db
-    .prepare(`SELECT formasi_id, note, created_at, updated_at FROM favorites WHERE formasi_id = ?`)
-    .get(formasiId);
 }

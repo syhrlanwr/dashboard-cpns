@@ -8,10 +8,8 @@ import {
   getFormasiCount,
   getLastSyncedAt,
   getTahapanCache,
-  listFavorites,
   replaceAllFormasi,
   saveTahapanCache,
-  upsertFavorite,
 } from './server/db.js';
 
 const SSCASN_SPF_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/spf';
@@ -57,36 +55,6 @@ function fetchSscasnJson(targetUrl) {
     );
     req.on('timeout', () => {
       req.destroy(new Error('Koneksi ke API SSCASN timeout (30s)'));
-    });
-    req.on('error', reject);
-  });
-}
-
-const MAX_JSON_BODY_BYTES = 64 * 1024;
-
-function readJsonBody(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    let totalBytes = 0;
-    req.on('data', (chunk) => {
-      totalBytes += chunk.length;
-      if (totalBytes > MAX_JSON_BODY_BYTES) {
-        req.destroy();
-        reject(new Error('Ukuran payload melebihi batas 64 KB'));
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on('end', () => {
-      if (chunks.length === 0) {
-        resolve({});
-        return;
-      }
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-      } catch {
-        reject(new Error('Body JSON tidak valid'));
-      }
     });
     req.on('error', reject);
   });
@@ -189,22 +157,10 @@ function attachApiMiddleware(server) {
         });
       }
 
-      const { syncedAt, filtered } = await inFlightFormasi;
-      sendJson(
-        req,
-        res,
-        200,
-        {
-          error: false,
-          event: TARGET_EVENT,
-          fetchedAt: syncedAt,
-          cached: false,
-          storage: 'sqlite',
-          total: filtered.length,
-          data: filtered,
-        },
-        { 'X-Cache': 'MISS-SYNCED' }
-      );
+      await inFlightFormasi;
+      sendSerializedJson(req, res, 200, warmFormasiCache.json, warmFormasiCache.gz, {
+        'X-Cache': 'MISS-SYNCED',
+      });
     } catch (err) {
       sendJson(req, res, 502, {
         error: true,
@@ -270,53 +226,14 @@ function attachApiMiddleware(server) {
         });
       }
 
-      const { syncedAt, filtered } = await inFlightTahapan;
-      sendJson(
-        req,
-        res,
-        200,
-        {
-          error: false,
-          event: TARGET_EVENT,
-          fetchedAt: syncedAt,
-          cached: false,
-          data: filtered,
-        },
-        { 'X-Cache': 'MISS-SYNCED' }
-      );
+      await inFlightTahapan;
+      sendSerializedJson(req, res, 200, warmTahapanCache.json, warmTahapanCache.gz, {
+        'X-Cache': 'MISS-SYNCED',
+      });
     } catch (err) {
       sendJson(req, res, 502, {
         error: true,
         message: err?.message || 'Gagal mengambil jadwal seleksi dari SSCASN',
-      });
-    }
-  });
-
-  server.middlewares.use('/api/favorites', async (req, res, next) => {
-    const cleanPath = (req.url || '/').split('?')[0];
-
-    try {
-      if (req.method === 'GET' && (cleanPath === '/' || cleanPath === '')) {
-        sendJson(req, res, 200, { error: false, favorites: listFavorites() });
-        return;
-      }
-
-      if (req.method === 'PUT' && cleanPath.length > 1) {
-        const formasiId = decodeURIComponent(cleanPath.slice(1));
-        const body = await readJsonBody(req);
-        const item = upsertFavorite(formasiId, {
-          favorite: body.favorite !== false,
-          note: body.note,
-        });
-        sendJson(req, res, 200, { error: false, item });
-        return;
-      }
-
-      return next();
-    } catch (err) {
-      sendJson(req, res, 400, {
-        error: true,
-        message: err?.message || 'Gagal memproses data favorit',
       });
     }
   });
