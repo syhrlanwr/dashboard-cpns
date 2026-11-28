@@ -1,4 +1,5 @@
 import https from 'node:https';
+import zlib from 'node:zlib';
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
@@ -61,10 +62,21 @@ function fetchSscasnJson(targetUrl) {
   });
 }
 
+const MAX_JSON_BODY_BYTES = 64 * 1024;
+
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on('data', (chunk) => chunks.push(chunk));
+    let totalBytes = 0;
+    req.on('data', (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_JSON_BODY_BYTES) {
+        req.destroy();
+        reject(new Error('Ukuran payload melebihi batas 64 KB'));
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on('end', () => {
       if (chunks.length === 0) {
         resolve({});
@@ -80,13 +92,40 @@ function readJsonBody(req) {
   });
 }
 
-function sendJson(res, statusCode, body, extraHeaders = {}) {
+function sendJson(req, res, statusCode, body, extraHeaders = {}) {
+  const json = typeof body === 'string' ? body : JSON.stringify(body);
+  sendSerializedJson(req, res, statusCode, json, null, extraHeaders);
+}
+
+function sendSerializedJson(req, res, statusCode, jsonString, gzippedBuffer, extraHeaders = {}) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Vary', 'Accept-Encoding');
   for (const [k, v] of Object.entries(extraHeaders)) {
     res.setHeader(k, v);
   }
-  res.end(JSON.stringify(body));
+
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (acceptEncoding.includes('gzip') && Buffer.byteLength(jsonString) > 1024) {
+    const gz = gzippedBuffer || zlib.gzipSync(jsonString);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Length', gz.length);
+    res.end(gz);
+    return;
+  }
+
+  res.end(jsonString);
+}
+
+let warmFormasiCache = null; // { syncedAt, json, gz }
+let warmTahapanCache = null; // { syncedAt, json, gz }
+let inFlightFormasi = null;
+let inFlightTahapan = null;
+
+function buildSerializedEntry(payload, syncedAt) {
+  const json = JSON.stringify(payload);
+  const gz = zlib.gzipSync(json);
+  return { syncedAt, json, gz };
 }
 
 function attachApiMiddleware(server) {
@@ -102,34 +141,57 @@ function attachApiMiddleware(server) {
       const cacheValid = existingCount > 0 && lastSyncedAt > 0 && now - lastSyncedAt < CACHE_TTL_MS;
 
       if (!forceRefresh && cacheValid) {
-        const data = getAllFormasi();
-        sendJson(
-          res,
-          200,
-          {
-            error: false,
-            event: TARGET_EVENT,
-            fetchedAt: lastSyncedAt,
-            cached: true,
-            storage: 'sqlite',
-            total: data.length,
-            data,
-          },
-          { 'X-Cache': 'HIT-SQLITE' }
-        );
+        if (!warmFormasiCache || warmFormasiCache.syncedAt !== lastSyncedAt) {
+          const data = getAllFormasi();
+          warmFormasiCache = buildSerializedEntry(
+            {
+              error: false,
+              event: TARGET_EVENT,
+              fetchedAt: lastSyncedAt,
+              cached: true,
+              storage: 'sqlite',
+              total: data.length,
+              data,
+            },
+            lastSyncedAt
+          );
+        }
+        sendSerializedJson(req, res, 200, warmFormasiCache.json, warmFormasiCache.gz, {
+          'X-Cache': 'HIT-SQLITE',
+        });
         return;
       }
 
-      const raw = await fetchSscasnJson(SSCASN_SPF_URL);
-      if (raw?.error !== false || !Array.isArray(raw?.data)) {
-        throw new Error(raw?.message || 'Format respons API SSCASN tidak valid');
+      if (!inFlightFormasi) {
+        inFlightFormasi = (async () => {
+          const raw = await fetchSscasnJson(SSCASN_SPF_URL);
+          if (raw?.error !== false || !Array.isArray(raw?.data)) {
+            throw new Error(raw?.message || 'Format respons API SSCASN tidak valid');
+          }
+          const filtered = raw.data.filter((item) => item.nama_event === TARGET_EVENT);
+          const syncedAt = Date.now();
+          replaceAllFormasi(filtered, syncedAt);
+          warmFormasiCache = buildSerializedEntry(
+            {
+              error: false,
+              event: TARGET_EVENT,
+              fetchedAt: syncedAt,
+              cached: true,
+              storage: 'sqlite',
+              total: filtered.length,
+              data: filtered,
+            },
+            syncedAt
+          );
+          return { syncedAt, filtered };
+        })().finally(() => {
+          inFlightFormasi = null;
+        });
       }
 
-      const filtered = raw.data.filter((item) => item.nama_event === TARGET_EVENT);
-      const syncedAt = Date.now();
-      replaceAllFormasi(filtered, syncedAt);
-
+      const { syncedAt, filtered } = await inFlightFormasi;
       sendJson(
+        req,
         res,
         200,
         {
@@ -144,7 +206,7 @@ function attachApiMiddleware(server) {
         { 'X-Cache': 'MISS-SYNCED' }
       );
     } catch (err) {
-      sendJson(res, 502, {
+      sendJson(req, res, 502, {
         error: true,
         message: err?.message || 'Gagal mengambil data formasi dari SSCASN',
       });
@@ -163,33 +225,54 @@ function attachApiMiddleware(server) {
         cached && Array.isArray(cached.data) && now - cached.syncedAt < TAHAPAN_TTL_MS;
 
       if (!forceRefresh && cacheValid) {
-        sendJson(
-          res,
-          200,
-          {
-            error: false,
-            event: TARGET_EVENT,
-            fetchedAt: cached.syncedAt,
-            cached: true,
-            data: cached.data,
-          },
-          { 'X-Cache': 'HIT-SQLITE' }
-        );
+        if (!warmTahapanCache || warmTahapanCache.syncedAt !== cached.syncedAt) {
+          warmTahapanCache = buildSerializedEntry(
+            {
+              error: false,
+              event: TARGET_EVENT,
+              fetchedAt: cached.syncedAt,
+              cached: true,
+              data: cached.data,
+            },
+            cached.syncedAt
+          );
+        }
+        sendSerializedJson(req, res, 200, warmTahapanCache.json, warmTahapanCache.gz, {
+          'X-Cache': 'HIT-SQLITE',
+        });
         return;
       }
 
-      const raw = await fetchSscasnJson(SSCASN_TAHAPAN_URL);
-      if (raw?.error !== false || !Array.isArray(raw?.data)) {
-        throw new Error(raw?.message || 'Format respons jadwal SSCASN tidak valid');
+      if (!inFlightTahapan) {
+        inFlightTahapan = (async () => {
+          const raw = await fetchSscasnJson(SSCASN_TAHAPAN_URL);
+          if (raw?.error !== false || !Array.isArray(raw?.data)) {
+            throw new Error(raw?.message || 'Format respons jadwal SSCASN tidak valid');
+          }
+          const filtered = raw.data.filter((item) =>
+            (item.event_nama || '').toLowerCase().includes('casn nasional')
+          );
+          const syncedAt = Date.now();
+          saveTahapanCache(filtered, syncedAt);
+          warmTahapanCache = buildSerializedEntry(
+            {
+              error: false,
+              event: TARGET_EVENT,
+              fetchedAt: syncedAt,
+              cached: true,
+              data: filtered,
+            },
+            syncedAt
+          );
+          return { syncedAt, filtered };
+        })().finally(() => {
+          inFlightTahapan = null;
+        });
       }
 
-      const filtered = raw.data.filter(
-        (item) => (item.event_nama || '').toLowerCase().includes('casn nasional')
-      );
-      const syncedAt = Date.now();
-      saveTahapanCache(filtered, syncedAt);
-
+      const { syncedAt, filtered } = await inFlightTahapan;
       sendJson(
+        req,
         res,
         200,
         {
@@ -202,7 +285,7 @@ function attachApiMiddleware(server) {
         { 'X-Cache': 'MISS-SYNCED' }
       );
     } catch (err) {
-      sendJson(res, 502, {
+      sendJson(req, res, 502, {
         error: true,
         message: err?.message || 'Gagal mengambil jadwal seleksi dari SSCASN',
       });
@@ -214,7 +297,7 @@ function attachApiMiddleware(server) {
 
     try {
       if (req.method === 'GET' && (cleanPath === '/' || cleanPath === '')) {
-        sendJson(res, 200, { error: false, favorites: listFavorites() });
+        sendJson(req, res, 200, { error: false, favorites: listFavorites() });
         return;
       }
 
@@ -225,13 +308,13 @@ function attachApiMiddleware(server) {
           favorite: body.favorite !== false,
           note: body.note,
         });
-        sendJson(res, 200, { error: false, item });
+        sendJson(req, res, 200, { error: false, item });
         return;
       }
 
       return next();
     } catch (err) {
-      sendJson(res, 400, {
+      sendJson(req, res, 400, {
         error: true,
         message: err?.message || 'Gagal memproses data favorit',
       });
