@@ -38,6 +38,9 @@
   let refreshing = $state(false);
   let errorMsg = $state('');
   let fetchedAt = $state(null);
+  let tahapanData = $state([]);
+  let tahapanLoading = $state(true);
+  let tahapanError = $state('');
 
   // Filters
   let searchQuery = $state('');
@@ -155,15 +158,31 @@
       refreshing = true;
     } else {
       loading = true;
+      tahapanLoading = true;
     }
     errorMsg = '';
+    tahapanError = '';
 
-    try {
-      const res = await fetch(forceRefresh ? '/api/formasi?refresh=1' : '/api/formasi');
-      const payload = await res.json();
-      if (!res.ok || payload.error) {
-        throw new Error(payload.message || `HTTP ${res.status}`);
-      }
+    const suffix = forceRefresh ? '?refresh=1' : '';
+    const [formasiRes, tahapanRes] = await Promise.allSettled([
+      fetch(`/api/formasi${suffix}`).then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok || payload.error) {
+          throw new Error(payload.message || `HTTP ${res.status}`);
+        }
+        return payload;
+      }),
+      fetch(`/api/tahapan${suffix}`).then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok || payload.error) {
+          throw new Error(payload.message || `HTTP ${res.status}`);
+        }
+        return payload;
+      }),
+    ]);
+
+    if (formasiRes.status === 'fulfilled') {
+      const payload = formasiRes.value;
       allFormasi = (payload.data || []).map((item) => ({
         ...item,
         _searchText: [
@@ -181,12 +200,19 @@
       if (!selectedId && allFormasi.length > 0) {
         selectedId = allFormasi[0].id;
       }
-    } catch (err) {
-      errorMsg = err?.message || 'Gagal memuat data formasi.';
-    } finally {
-      loading = false;
-      refreshing = false;
+    } else {
+      errorMsg = formasiRes.reason?.message || 'Gagal memuat data formasi.';
     }
+
+    if (tahapanRes.status === 'fulfilled') {
+      tahapanData = tahapanRes.value.data || [];
+    } else {
+      tahapanError = tahapanRes.reason?.message || 'Gagal memuat jadwal seleksi.';
+    }
+
+    loading = false;
+    tahapanLoading = false;
+    refreshing = false;
   }
 
   function handleSelectFormasi(id) {
@@ -542,7 +568,13 @@
         }}
       />
     {:else}
-      <TahapanView />
+      <TahapanView
+        instansiList={tahapanData}
+        allInstansi={instansiOptions}
+        loading={tahapanLoading}
+        errorMsg={tahapanError}
+        onRetry={() => fetchData(true)}
+      />
     {/if}
   </main>
 

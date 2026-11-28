@@ -1,11 +1,9 @@
 <script>
-  import { onMount } from 'svelte';
-  import { AlertCircle, Check, ExternalLink, RefreshCw } from '@lucide/svelte';
+  import { AlertCircle, Check, ExternalLink } from '@lucide/svelte';
 
-  let instansiList = $state([]);
+  let { instansiList = [], allInstansi = [], loading = false, errorMsg = '', onRetry } = $props();
+
   let selectedInstansi = $state('');
-  let loading = $state(true);
-  let errorMsg = $state('');
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -44,33 +42,20 @@
     return `https://${link.replace(/^\/+/, '')}`;
   }
 
-  async function fetchTahapan(force = false) {
-    loading = true;
-    errorMsg = '';
-    try {
-      const res = await fetch(force ? '/api/tahapan?refresh=1' : '/api/tahapan');
-      const payload = await res.json();
-      if (!res.ok || payload.error) {
-        throw new Error(payload.message || 'Gagal memuat jadwal seleksi.');
-      }
-      instansiList = payload.data || [];
-      if (!selectedInstansi && instansiList.length > 0) {
-        selectedInstansi = instansiList[0].rekrutmen_instansi_nama;
-      }
-    } catch (err) {
-      errorMsg = err?.message || 'Gagal memuat jadwal seleksi.';
-    } finally {
-      loading = false;
-    }
-  }
-
-  onMount(() => {
-    fetchTahapan(false);
-  });
-
   const instansiOptions = $derived(
-    instansiList.map((inst) => inst.rekrutmen_instansi_nama).filter(Boolean)
+    [
+      ...new Set([
+        ...allInstansi,
+        ...instansiList.map((inst) => inst.rekrutmen_instansi_nama).filter(Boolean),
+      ]),
+    ].sort((a, b) => a.localeCompare(b, 'id'))
   );
+
+  $effect(() => {
+    if (instansiOptions.length > 0 && !instansiOptions.includes(selectedInstansi)) {
+      selectedInstansi = instansiOptions[0];
+    }
+  });
 
   const activeTahapan = $derived.by(() => {
     const found = instansiList.find((x) => x.rekrutmen_instansi_nama === selectedInstansi);
@@ -82,26 +67,13 @@
 </script>
 
 <section aria-labelledby="jadwal-heading" class="space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h2 id="jadwal-heading" class="text-base sm:text-lg font-bold">
-        Jadwal & Tahapan Seleksi CASN 2026
-      </h2>
-      <p class="text-xs text-base-content/65">
-        Jadwal resmi per instansi sesuai pengumuman SSCASN BKN.
-      </p>
-    </div>
-
-    <button
-      type="button"
-      class="btn btn-sm btn-outline shrink-0"
-      aria-label="Perbarui jadwal seleksi"
-      onclick={() => fetchTahapan(true)}
-      disabled={loading}
-    >
-      <RefreshCw class="w-4 h-4 {loading ? 'animate-spin motion-reduce:animate-none' : ''}" aria-hidden="true" />
-      <span class="hidden sm:inline">Perbarui</span>
-    </button>
+  <div>
+    <h2 id="jadwal-heading" class="text-base sm:text-lg font-bold">
+      Jadwal & Tahapan Seleksi CASN 2026
+    </h2>
+    <p class="text-xs text-base-content/75">
+      Jadwal resmi per instansi sesuai pengumuman SSCASN BKN.
+    </p>
   </div>
 
   {#if instansiOptions.length > 0}
@@ -124,7 +96,9 @@
     <div role="alert" class="alert alert-error">
       <AlertCircle class="w-5 h-5 shrink-0" aria-hidden="true" />
       <span>{errorMsg}</span>
-      <button type="button" class="btn btn-sm" onclick={() => fetchTahapan(true)}>Coba lagi</button>
+      {#if onRetry}
+        <button type="button" class="btn btn-sm" onclick={onRetry}>Coba lagi</button>
+      {/if}
     </div>
   {:else if loading}
     <div class="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4" role="status" aria-busy="true" aria-label="Memuat jadwal seleksi">

@@ -16,7 +16,7 @@ const SSCASN_SPF_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/spf';
 const SSCASN_TAHAPAN_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/tahapan';
 const TARGET_EVENT = 'Seleksi CASN Nasional 2026';
 const CACHE_TTL_MS = 15 * 60 * 1000;
-const TAHAPAN_TTL_MS = 60 * 60 * 1000;
+const TAHAPAN_TTL_MS = CACHE_TTL_MS;
 
 /**
  * Fetch JSON over IPv4 because the upstream BKN endpoint can time out on IPv6.
