@@ -37,7 +37,6 @@
   let refreshing = $state(false);
   let errorMsg = $state('');
   let fetchedAt = $state(null);
-  let isCached = $state(false);
 
   // Filters
   let searchQuery = $state('');
@@ -139,9 +138,20 @@
       if (!res.ok || payload.error) {
         throw new Error(payload.message || `HTTP ${res.status}`);
       }
-      allFormasi = payload.data || [];
+      allFormasi = (payload.data || []).map((item) => ({
+        ...item,
+        _searchText: [
+          item.nama_jabatan,
+          item.instansi,
+          item.lokasi_formasi,
+          item.nama_pendidikan,
+          item.jabatan_kode,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase(),
+      }));
       fetchedAt = payload.fetchedAt || Date.now();
-      isCached = Boolean(payload.cached);
       if (!selectedId && allFormasi.length > 0) {
         selectedId = allFormasi[0].id;
       }
@@ -236,19 +246,7 @@
         if (maxSal < parsedMinSalary) return false;
       }
 
-      if (q) {
-        const haystack = [
-          item.nama_jabatan,
-          item.instansi,
-          item.lokasi_formasi,
-          item.nama_pendidikan,
-          item.jabatan_kode,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
+      if (q && !item._searchText.includes(q)) return false;
       return true;
     });
 
@@ -272,9 +270,7 @@
   });
 
   const selectedItem = $derived(
-    filteredFormasi.find((x) => x.id === selectedId) ||
-      allFormasi.find((x) => x.id === selectedId) ||
-      null
+    filteredFormasi.find((x) => x.id === selectedId) || filteredFormasi[0] || null
   );
 
   const totalKuotaFiltered = $derived(
@@ -337,7 +333,7 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
-          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-box bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0"
           aria-hidden="true"
         >
           <Landmark class="w-4 h-4 sm:w-5 sm:h-5" />
@@ -423,12 +419,16 @@
     />
 
     <!-- Main View Tabs -->
-    <nav aria-label="Menu utama" class="tabs tabs-box bg-base-100 border border-base-300 p-1 w-full sm:w-fit">
+    <nav
+      aria-label="Menu utama"
+      class="bg-base-100 border border-base-300 rounded-box p-1 inline-flex items-center gap-1 w-full sm:w-auto shadow-xs"
+    >
       <button
         type="button"
-        class="tab gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial {activeView === 'formasi'
-          ? 'tab-active font-semibold'
-          : ''}"
+        class="btn btn-sm border-0 gap-1.5 flex-1 sm:flex-initial {activeView === 'formasi'
+          ? 'btn-primary shadow-xs'
+          : 'btn-ghost text-base-content/75 hover:text-base-content'}"
+        aria-current={activeView === 'formasi' ? 'page' : undefined}
         onclick={() => (activeView = 'formasi')}
       >
         <Briefcase class="w-4 h-4" aria-hidden="true" />
@@ -436,9 +436,10 @@
       </button>
       <button
         type="button"
-        class="tab gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial {activeView === 'instansi'
-          ? 'tab-active font-semibold'
-          : ''}"
+        class="btn btn-sm border-0 gap-1.5 flex-1 sm:flex-initial {activeView === 'instansi'
+          ? 'btn-primary shadow-xs'
+          : 'btn-ghost text-base-content/75 hover:text-base-content'}"
+        aria-current={activeView === 'instansi' ? 'page' : undefined}
         onclick={() => (activeView = 'instansi')}
       >
         <BarChart3 class="w-4 h-4" aria-hidden="true" />
@@ -446,9 +447,10 @@
       </button>
       <button
         type="button"
-        class="tab gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial {activeView === 'jadwal'
-          ? 'tab-active font-semibold'
-          : ''}"
+        class="btn btn-sm border-0 gap-1.5 flex-1 sm:flex-initial {activeView === 'jadwal'
+          ? 'btn-primary shadow-xs'
+          : 'btn-ghost text-base-content/75 hover:text-base-content'}"
+        aria-current={activeView === 'jadwal' ? 'page' : undefined}
         onclick={() => (activeView = 'jadwal')}
       >
         <Calendar class="w-4 h-4" aria-hidden="true" />

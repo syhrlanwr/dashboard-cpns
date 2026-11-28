@@ -21,14 +21,18 @@
   const uid = Math.random().toString(36).slice(2, 9);
   const listboxId = `listbox-${uid}`;
 
+  const MAX_VISIBLE_OPTIONS = 100;
+
   const filteredOptions = $derived.by(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
     return options.filter((opt) => opt.toLowerCase().includes(q));
   });
 
-  // Index 0 represents "All / placeholder", 1..N represent filteredOptions
-  const totalSelectable = $derived(1 + filteredOptions.length);
+  const visibleOptions = $derived(filteredOptions.slice(0, MAX_VISIBLE_OPTIONS));
+
+  // Index 0 represents "All / placeholder", 1..N represent visibleOptions
+  const totalSelectable = $derived(1 + visibleOptions.length);
   const activeOptionId = $derived(
     open && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined
   );
@@ -90,7 +94,7 @@
       scrollActiveIntoView();
     } else if (e.key === 'Enter' && activeIndex >= 0) {
       e.preventDefault();
-      selectOption(activeIndex === 0 ? '' : filteredOptions[activeIndex - 1]);
+      selectOption(activeIndex === 0 ? '' : visibleOptions[activeIndex - 1]);
     }
   }
 </script>
@@ -171,10 +175,10 @@
           </button>
         </li>
 
-        {#if filteredOptions.length === 0}
+        {#if visibleOptions.length === 0}
           <li class="px-2.5 py-3 text-center text-base-content/50">Tidak ditemukan</li>
         {:else}
-          {#each filteredOptions as opt, idx}
+          {#each visibleOptions as opt, idx}
             <li id={`${listboxId}-opt-${idx + 1}`} role="option" aria-selected={value === opt}>
               <button
                 type="button"
@@ -190,6 +194,11 @@
               </button>
             </li>
           {/each}
+          {#if filteredOptions.length > MAX_VISIBLE_OPTIONS}
+            <li class="px-2.5 py-1.5 text-center text-[11px] text-base-content/55 border-t border-base-200">
+              Menampilkan {MAX_VISIBLE_OPTIONS} dari {filteredOptions.length} — ketik untuk mempersempit
+            </li>
+          {/if}
         {/if}
       </ul>
     </div>
