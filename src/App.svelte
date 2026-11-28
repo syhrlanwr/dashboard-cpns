@@ -283,28 +283,31 @@
 
 <div class="min-h-screen flex flex-col">
   <header class="sticky top-0 z-30 border-b border-base-300 bg-base-100/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
-          class="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0"
           aria-hidden="true"
         >
-          <Landmark class="w-5 h-5" />
+          <Landmark class="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
         <div class="min-w-0">
-          <h1 class="font-bold text-base sm:text-lg leading-tight truncate">
-            Dashboard Formasi CASN Nasional 2026
+          <h1 class="font-bold text-sm sm:text-lg leading-tight truncate">
+            <span class="sm:hidden">Formasi CASN 2026</span>
+            <span class="hidden sm:inline">Dashboard Formasi CASN Nasional 2026</span>
           </h1>
-          <p class="text-xs text-base-content/65 truncate">
-            Data resmi SSCASN BKN
+          <p class="text-[11px] sm:text-xs text-base-content/65 truncate">
+            <span class="hidden sm:inline">Data resmi SSCASN BKN</span>
             {#if fetchedAt}
-              · Diperbarui {formatTimestamp(fetchedAt)}
+              <span class="hidden sm:inline"> · </span>Diperbarui {formatTimestamp(fetchedAt)}
+            {:else}
+              <span class="sm:hidden">Data resmi SSCASN BKN</span>
             {/if}
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
           class="btn btn-sm btn-ghost btn-square"
@@ -346,7 +349,7 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 space-y-5">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
     {#if errorMsg}
       <div role="alert" class="alert alert-error">
         <AlertCircle class="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -413,7 +416,7 @@
     onclose={() => (mobileDetailOpen = false)}
   >
     {#if selectedItem}
-      <div class="modal-box p-0 max-h-[88vh] overflow-y-auto">
+      <div class="modal-box p-0 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <DetailPanel
           item={selectedItem}
           isFavorite={Boolean(favoritesMap[selectedItem.id])}

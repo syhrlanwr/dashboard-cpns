@@ -77,10 +77,10 @@
               <span class="line-clamp-1">{item.lokasi_formasi}</span>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-base-200 text-xs">
-              <div class="flex items-center gap-1.5">
-                <span class="badge badge-xs badge-outline">{item.jenis_formasi}</span>
-                <span class="font-semibold text-primary">{formatNumber(item.jumlah)} kuota</span>
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 border-t border-base-200 text-xs">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="badge badge-xs badge-outline shrink-0">{item.jenis_formasi}</span>
+                <span class="font-semibold text-primary whitespace-nowrap">{formatNumber(item.jumlah)} kuota</span>
               </div>
               <span class="text-base-content/70 font-medium">
                 {formatSalaryRange(item.penghasilan_min, item.penghasilan_max)}
