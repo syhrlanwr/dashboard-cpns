@@ -1,10 +1,25 @@
 <script>
   import { onMount } from 'svelte';
-  import { AlertCircle, Download, Landmark, Moon, RefreshCw, Sun } from '@lucide/svelte';
+  import {
+    AlertCircle,
+    BarChart3,
+    Briefcase,
+    Calendar,
+    Download,
+    GitCompareArrows,
+    Landmark,
+    Moon,
+    RefreshCw,
+    Sun,
+    X,
+  } from '@lucide/svelte';
+  import CompareModal from './lib/CompareModal.svelte';
   import DetailPanel from './lib/DetailPanel.svelte';
   import FilterBar from './lib/FilterBar.svelte';
   import FormasiList from './lib/FormasiList.svelte';
+  import InstansiAnalytics from './lib/InstansiAnalytics.svelte';
   import KpiSummary from './lib/KpiSummary.svelte';
+  import TahapanView from './lib/TahapanView.svelte';
   import {
     exportFormasiCsv,
     extractEducationOptions,
@@ -16,6 +31,7 @@
   const THEME_KEY = 'casn-2026-theme';
 
   let theme = $state('corporate');
+  let activeView = $state('formasi');
   let allFormasi = $state([]);
   let loading = $state(true);
   let refreshing = $state(false);
@@ -29,11 +45,15 @@
   let selectedJenisFormasi = $state('');
   let selectedPendidikan = $state('');
   let selectedLokasi = $state('');
+  let userAge = $state('');
+  let minSalary = $state('');
   let onlyFavorites = $state(false);
   let sortBy = $state('kuota-desc');
 
-  // Selection, mobile modal & pagination
+  // Selection, compare, mobile modal & pagination
   let selectedId = $state(null);
+  let compareIds = $state([]);
+  let compareModalOpen = $state(false);
   let mobileDetailOpen = $state(false);
   let mobileDialogEl = $state(null);
   let currentPage = $state(1);
@@ -195,6 +215,8 @@
   const filteredFormasi = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
     const favSet = new Set(favoriteIds);
+    const parsedAge = userAge !== '' && userAge !== null ? Number(userAge) : null;
+    const parsedMinSalary = minSalary !== '' ? Number(minSalary) : null;
 
     const result = allFormasi.filter((item) => {
       if (onlyFavorites && !favSet.has(item.id)) return false;
@@ -202,6 +224,17 @@
       if (selectedJenisFormasi && item.jenis_formasi !== selectedJenisFormasi) return false;
       if (selectedLokasi && item.lokasi_formasi !== selectedLokasi) return false;
       if (!matchesEducation(item.nama_pendidikan, selectedPendidikan)) return false;
+
+      if (parsedAge !== null && !Number.isNaN(parsedAge)) {
+        const minAge = item.usia_min ?? 0;
+        const maxAge = item.usia_max ?? 100;
+        if (parsedAge < minAge || parsedAge > maxAge) return false;
+      }
+
+      if (parsedMinSalary !== null && !Number.isNaN(parsedMinSalary)) {
+        const maxSal = item.penghasilan_max || item.penghasilan_min || 0;
+        if (maxSal < parsedMinSalary) return false;
+      }
 
       if (q) {
         const haystack = [
@@ -255,9 +288,23 @@
         selectedJenisFormasi ||
         selectedPendidikan ||
         selectedLokasi ||
+        userAge !== '' ||
+        minSalary !== '' ||
         onlyFavorites
     )
   );
+
+  const compareItems = $derived(
+    compareIds.map((id) => allFormasi.find((x) => x.id === id)).filter(Boolean)
+  );
+
+  function toggleCompare(id) {
+    if (compareIds.includes(id)) {
+      compareIds = compareIds.filter((x) => x !== id);
+    } else if (compareIds.length < 3) {
+      compareIds = [...compareIds, id];
+    }
+  }
 
   function resetFilters() {
     searchQuery = '';
@@ -265,6 +312,8 @@
     selectedJenisFormasi = '';
     selectedPendidikan = '';
     selectedLokasi = '';
+    userAge = '';
+    minSalary = '';
     onlyFavorites = false;
     currentPage = 1;
   }
@@ -275,6 +324,8 @@
     selectedJenisFormasi;
     selectedPendidikan;
     selectedLokasi;
+    userAge;
+    minSalary;
     onlyFavorites;
     sortBy;
     currentPage = 1;
@@ -349,7 +400,12 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
+  <main
+    class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 {compareIds.length >
+    0
+      ? 'pb-20'
+      : ''}"
+  >
     {#if errorMsg}
       <div role="alert" class="alert alert-error">
         <AlertCircle class="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -366,49 +422,135 @@
       favoriteCount={favoriteIds.length}
     />
 
-    <FilterBar
-      bind:searchQuery
-      bind:selectedInstansi
-      bind:selectedPendidikan
-      bind:selectedJenisFormasi
-      bind:selectedLokasi
-      bind:onlyFavorites
-      bind:sortBy
-      {instansiOptions}
-      {pendidikanOptions}
-      {jenisFormasiOptions}
-      {lokasiOptions}
-      favoriteCount={favoriteIds.length}
-      {hasActiveFilters}
-      onReset={resetFilters}
-    />
+    <!-- Main View Tabs -->
+    <nav aria-label="Menu utama" class="tabs tabs-box bg-base-100 border border-base-300 p-1 w-full sm:w-fit">
+      <button
+        type="button"
+        class="tab gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial {activeView === 'formasi'
+          ? 'tab-active font-semibold'
+          : ''}"
+        onclick={() => (activeView = 'formasi')}
+      >
+        <Briefcase class="w-4 h-4" aria-hidden="true" />
+        <span>Formasi</span>
+      </button>
+      <button
+        type="button"
+        class="tab gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial {activeView === 'instansi'
+          ? 'tab-active font-semibold'
+          : ''}"
+        onclick={() => (activeView = 'instansi')}
+      >
+        <BarChart3 class="w-4 h-4" aria-hidden="true" />
+        <span>Instansi</span>
+      </button>
+      <button
+        type="button"
+        class="tab gap-1.5 text-xs sm:text-sm flex-1 sm:flex-initial {activeView === 'jadwal'
+          ? 'tab-active font-semibold'
+          : ''}"
+        onclick={() => (activeView = 'jadwal')}
+      >
+        <Calendar class="w-4 h-4" aria-hidden="true" />
+        <span>Jadwal</span>
+      </button>
+    </nav>
 
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <div class="lg:col-span-5">
-        <FormasiList
-          items={paginatedFormasi}
-          {loading}
-          {selectedId}
-          {favoriteIds}
-          {currentPage}
-          {totalPages}
-          onSelect={handleSelectFormasi}
-          onToggleFavorite={toggleFavorite}
-          onPageChange={(p) => (currentPage = p)}
-        />
-      </div>
+    {#if activeView === 'formasi'}
+      <FilterBar
+        bind:searchQuery
+        bind:selectedInstansi
+        bind:selectedPendidikan
+        bind:selectedJenisFormasi
+        bind:selectedLokasi
+        bind:userAge
+        bind:minSalary
+        bind:onlyFavorites
+        bind:sortBy
+        {instansiOptions}
+        {pendidikanOptions}
+        {jenisFormasiOptions}
+        {lokasiOptions}
+        favoriteCount={favoriteIds.length}
+        {hasActiveFilters}
+        onReset={resetFilters}
+      />
 
-      <div class="hidden lg:block lg:col-span-7 lg:sticky lg:top-20">
-        <DetailPanel
-          item={selectedItem}
-          isFavorite={selectedItem ? Boolean(favoritesMap[selectedItem.id]) : false}
-          note={selectedItem ? favoritesMap[selectedItem.id]?.note || '' : ''}
-          onToggleFavorite={toggleFavorite}
-          onSaveNote={saveNote}
-        />
-      </div>
-    </section>
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-5">
+          <FormasiList
+            items={paginatedFormasi}
+            {loading}
+            {selectedId}
+            {favoriteIds}
+            {compareIds}
+            {currentPage}
+            {totalPages}
+            onSelect={handleSelectFormasi}
+            onToggleFavorite={toggleFavorite}
+            onToggleCompare={toggleCompare}
+            onPageChange={(p) => (currentPage = p)}
+          />
+        </div>
+
+        <div class="hidden lg:block lg:col-span-7 lg:sticky lg:top-20">
+          <DetailPanel
+            item={selectedItem}
+            isFavorite={selectedItem ? Boolean(favoritesMap[selectedItem.id]) : false}
+            note={selectedItem ? favoritesMap[selectedItem.id]?.note || '' : ''}
+            onToggleFavorite={toggleFavorite}
+            onSaveNote={saveNote}
+          />
+        </div>
+      </section>
+    {:else if activeView === 'instansi'}
+      <InstansiAnalytics
+        items={allFormasi}
+        onSelectInstansi={(inst) => {
+          selectedInstansi = inst;
+          activeView = 'formasi';
+        }}
+      />
+    {:else}
+      <TahapanView />
+    {/if}
   </main>
+
+  {#if compareIds.length > 0}
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md">
+      <div class="bg-base-100 border border-primary/40 shadow-lg rounded-box px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-medium">
+          <GitCompareArrows class="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+          <span>{compareIds.length}/3 formasi dipilih</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="btn btn-xs btn-ghost"
+            aria-label="Bersihkan pilihan perbandingan"
+            onclick={() => (compareIds = [])}
+          >
+            <X class="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            disabled={compareIds.length < 2}
+            onclick={() => (compareModalOpen = true)}
+          >
+            Bandingkan
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  <CompareModal
+    open={compareModalOpen}
+    items={compareItems}
+    onRemove={(id) => (compareIds = compareIds.filter((x) => x !== id))}
+    onClose={() => (compareModalOpen = false)}
+  />
 
   <dialog
     bind:this={mobileDialogEl}
