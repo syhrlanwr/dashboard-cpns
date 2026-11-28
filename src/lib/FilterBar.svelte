@@ -8,6 +8,8 @@
     selectedPendidikan = $bindable(''),
     selectedJenisFormasi = $bindable(''),
     selectedLokasi = $bindable(''),
+    userAge = $bindable(''),
+    minSalary = $bindable(''),
     onlyFavorites = $bindable(false),
     sortBy = $bindable('kuota-desc'),
     instansiOptions = [],
@@ -22,8 +24,14 @@
   let mobileFiltersOpen = $state(false);
 
   const activeDropdownCount = $derived(
-    [selectedInstansi, selectedPendidikan, selectedJenisFormasi, selectedLokasi].filter(Boolean)
-      .length
+    [
+      selectedInstansi,
+      selectedPendidikan,
+      selectedJenisFormasi,
+      selectedLokasi,
+      userAge,
+      minSalary,
+    ].filter(Boolean).length
   );
 </script>
 
@@ -61,7 +69,7 @@
         </button>
       </div>
 
-      <!-- Dropdowns: collapsible on mobile, always visible on md+ -->
+      <!-- Dropdowns + Eligibility: collapsible on mobile, always visible on md+ -->
       <div
         id="mobile-filter-dropdowns"
         class="{mobileFiltersOpen
@@ -99,6 +107,33 @@
           placeholder={`Semua Lokasi (${lokasiOptions.length})`}
           searchPlaceholder="Cari lokasi..."
         />
+
+        <label class="input input-sm input-bordered flex items-center gap-2 w-full sm:col-span-1 lg:col-span-2">
+          <span class="text-xs text-base-content/60 shrink-0">Usia Anda:</span>
+          <input
+            type="number"
+            min="18"
+            max="60"
+            class="grow min-w-0 text-xs"
+            aria-label="Usia Anda dalam tahun"
+            placeholder="cth. 25"
+            bind:value={userAge}
+          />
+          <span class="text-xs text-base-content/50 shrink-0">thn</span>
+        </label>
+
+        <select
+          class="select select-sm select-bordered w-full text-xs sm:col-span-1 lg:col-span-2"
+          aria-label="Filter gaji minimal"
+          bind:value={minSalary}
+        >
+          <option value="">Semua Rentang Gaji</option>
+          <option value="5000000">Gaji ≥ Rp 5 juta</option>
+          <option value="8000000">Gaji ≥ Rp 8 juta</option>
+          <option value="10000000">Gaji ≥ Rp 10 juta</option>
+          <option value="15000000">Gaji ≥ Rp 15 juta</option>
+          <option value="18000000">Gaji ≥ Rp 18 juta</option>
+        </select>
       </div>
     </div>
 
