@@ -249,4 +249,9 @@ function sscasnProxyPlugin() {
 
 export default defineConfig({
   plugins: [svelte(), tailwindcss(), sscasnProxyPlugin()],
+  preview: {
+    allowedHosts: [
+      "cpns.syhrl.dev"
+    ]
+  }
 });
