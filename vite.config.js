@@ -99,8 +99,6 @@ function buildSerializedEntry(payload, syncedAt) {
 function attachApiMiddleware(server) {
   server.middlewares.use('/api/formasi', async (req, res, next) => {
     if (req.method !== 'GET') return next();
-    const url = new URL(req.url || '/', 'http://localhost');
-    const forceRefresh = url.searchParams.get('refresh') === '1';
 
     try {
       const now = Date.now();
@@ -108,7 +106,7 @@ function attachApiMiddleware(server) {
       const existingCount = getFormasiCount();
       const cacheValid = existingCount > 0 && lastSyncedAt > 0 && now - lastSyncedAt < CACHE_TTL_MS;
 
-      if (!forceRefresh && cacheValid) {
+      if (cacheValid) {
         if (!warmFormasiCache || warmFormasiCache.syncedAt !== lastSyncedAt) {
           const data = getAllFormasi();
           warmFormasiCache = buildSerializedEntry(
@@ -171,8 +169,6 @@ function attachApiMiddleware(server) {
 
   server.middlewares.use('/api/tahapan', async (req, res, next) => {
     if (req.method !== 'GET') return next();
-    const url = new URL(req.url || '/', 'http://localhost');
-    const forceRefresh = url.searchParams.get('refresh') === '1';
 
     try {
       const now = Date.now();
@@ -180,7 +176,7 @@ function attachApiMiddleware(server) {
       const cacheValid =
         cached && Array.isArray(cached.data) && now - cached.syncedAt < TAHAPAN_TTL_MS;
 
-      if (!forceRefresh && cacheValid) {
+      if (cacheValid) {
         if (!warmTahapanCache || warmTahapanCache.syncedAt !== cached.syncedAt) {
           warmTahapanCache = buildSerializedEntry(
             {
