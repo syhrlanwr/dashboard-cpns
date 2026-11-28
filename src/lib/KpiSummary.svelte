@@ -9,39 +9,63 @@
 <section aria-labelledby="kpi-heading" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
   <h2 id="kpi-heading" class="sr-only">Ringkasan Data Formasi</h2>
 
-  <div class="stat bg-base-100 border border-base-300 rounded-box p-4 shadow-xs">
-    <div class="stat-figure text-primary" aria-hidden="true">
-      <Briefcase class="w-6 h-6" />
+  <div class="bg-base-100 border border-base-300 rounded-box p-3.5 sm:p-4 shadow-xs min-w-0">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs text-base-content/65 truncate">Formasi Ditampilkan</div>
+        <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5">
+          {formatNumber(filteredCount)}
+        </div>
+        <div class="text-xs text-base-content/60 truncate">dari {formatNumber(totalCount)} total</div>
+      </div>
+      <div class="text-primary shrink-0 mt-0.5" aria-hidden="true">
+        <Briefcase class="w-5 h-5 sm:w-6 sm:h-6" />
+      </div>
     </div>
-    <div class="stat-title text-xs">Formasi Ditampilkan</div>
-    <div class="stat-value text-2xl">{formatNumber(filteredCount)}</div>
-    <div class="stat-desc">dari {formatNumber(totalCount)} total</div>
   </div>
 
-  <div class="stat bg-base-100 border border-base-300 rounded-box p-4 shadow-xs">
-    <div class="stat-figure text-secondary" aria-hidden="true">
-      <Users class="w-6 h-6" />
+  <div class="bg-base-100 border border-base-300 rounded-box p-3.5 sm:p-4 shadow-xs min-w-0">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs text-base-content/65 truncate">Total Kuota</div>
+        <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5">
+          {formatNumber(totalKuota)}
+        </div>
+        <div class="text-xs text-base-content/60 truncate">kebutuhan CPNS</div>
+      </div>
+      <div class="text-secondary shrink-0 mt-0.5" aria-hidden="true">
+        <Users class="w-5 h-5 sm:w-6 sm:h-6" />
+      </div>
     </div>
-    <div class="stat-title text-xs">Total Kuota</div>
-    <div class="stat-value text-2xl">{formatNumber(totalKuota)}</div>
-    <div class="stat-desc">kebutuhan CPNS</div>
   </div>
 
-  <div class="stat bg-base-100 border border-base-300 rounded-box p-4 shadow-xs">
-    <div class="stat-figure text-info" aria-hidden="true">
-      <Building2 class="w-6 h-6" />
+  <div class="bg-base-100 border border-base-300 rounded-box p-3.5 sm:p-4 shadow-xs min-w-0">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs text-base-content/65 truncate">Instansi</div>
+        <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5">
+          {formatNumber(instansiCount)}
+        </div>
+        <div class="text-xs text-base-content/60 truncate">kementerian / lembaga</div>
+      </div>
+      <div class="text-info shrink-0 mt-0.5" aria-hidden="true">
+        <Building2 class="w-5 h-5 sm:w-6 sm:h-6" />
+      </div>
     </div>
-    <div class="stat-title text-xs">Instansi</div>
-    <div class="stat-value text-2xl">{formatNumber(instansiCount)}</div>
-    <div class="stat-desc">kementerian / lembaga</div>
   </div>
 
-  <div class="stat bg-base-100 border border-base-300 rounded-box p-4 shadow-xs">
-    <div class="stat-figure text-warning" aria-hidden="true">
-      <Bookmark class="w-6 h-6" />
+  <div class="bg-base-100 border border-base-300 rounded-box p-3.5 sm:p-4 shadow-xs min-w-0">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs text-base-content/65 truncate">Tersimpan</div>
+        <div class="text-xl sm:text-2xl font-extrabold tabular-nums mt-0.5">
+          {formatNumber(favoriteCount)}
+        </div>
+        <div class="text-xs text-base-content/60 truncate">formasi favorit</div>
+      </div>
+      <div class="text-warning shrink-0 mt-0.5" aria-hidden="true">
+        <Bookmark class="w-5 h-5 sm:w-6 sm:h-6" />
+      </div>
     </div>
-    <div class="stat-title text-xs">Tersimpan</div>
-    <div class="stat-value text-2xl">{formatNumber(favoriteCount)}</div>
-    <div class="stat-desc">formasi favorit</div>
   </div>
 </section>
