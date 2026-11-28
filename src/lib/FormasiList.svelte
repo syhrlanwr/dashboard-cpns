@@ -1,5 +1,5 @@
 <script>
-  import { Bookmark, ChevronLeft, ChevronRight, MapPin } from '@lucide/svelte';
+  import { Bookmark, ChevronLeft, ChevronRight, GitCompareArrows, MapPin } from '@lucide/svelte';
   import { formatNumber, formatSalaryRange } from './formatters.js';
 
   let {
@@ -7,10 +7,12 @@
     loading = false,
     selectedId = null,
     favoriteIds = [],
+    compareIds = [],
     currentPage = 1,
     totalPages = 1,
     onSelect,
     onToggleFavorite,
+    onToggleCompare,
     onPageChange,
   } = $props();
 </script>
@@ -38,6 +40,7 @@
       {#each items as item (item.id)}
         {@const active = selectedId === item.id}
         {@const fav = favoriteIds.includes(item.id)}
+        {@const compared = compareIds.includes(item.id)}
         <li
           class="card relative bg-base-100 border transition-all hover:border-primary/60 {active
             ? 'border-primary ring-2 ring-primary/20 shadow-sm'
@@ -54,18 +57,35 @@
                 <h3 class="font-bold text-sm leading-snug line-clamp-2">{item.nama_jabatan}</h3>
               </button>
 
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm lg:btn-xs btn-square shrink-0 relative z-10"
-                aria-label={fav ? `Hapus ${item.nama_jabatan} dari favorit` : `Simpan ${item.nama_jabatan} ke favorit`}
-                aria-pressed={fav}
-                onclick={() => onToggleFavorite?.(item.id)}
-              >
-                <Bookmark
-                  class="w-4 h-4 {fav ? 'text-warning fill-warning' : 'text-base-content/40'}"
-                  aria-hidden="true"
-                />
-              </button>
+              <div class="flex items-center gap-1 shrink-0 relative z-10">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm lg:btn-xs btn-square"
+                  aria-label={compared ? `Hapus ${item.nama_jabatan} dari perbandingan` : `Bandingkan ${item.nama_jabatan}`}
+                  aria-pressed={compared}
+                  title={compared ? 'Hapus dari perbandingan' : 'Pilih untuk dibandingkan (maks. 3)'}
+                  disabled={!compared && compareIds.length >= 3}
+                  onclick={() => onToggleCompare?.(item.id)}
+                >
+                  <GitCompareArrows
+                    class="w-4 h-4 {compared ? 'text-primary' : 'text-base-content/40'}"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm lg:btn-xs btn-square"
+                  aria-label={fav ? `Hapus ${item.nama_jabatan} dari favorit` : `Simpan ${item.nama_jabatan} ke favorit`}
+                  aria-pressed={fav}
+                  onclick={() => onToggleFavorite?.(item.id)}
+                >
+                  <Bookmark
+                    class="w-4 h-4 {fav ? 'text-warning fill-warning' : 'text-base-content/40'}"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
 
             <p class="text-xs font-medium text-base-content/70 line-clamp-1">
