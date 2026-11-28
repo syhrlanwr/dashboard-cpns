@@ -59,7 +59,7 @@
               <Building2 class="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
               <div class="min-w-0">
                 <h3 class="font-bold text-sm leading-snug">{row.instansi}</h3>
-                <p class="text-xs text-base-content/60 mt-0.5">
+                <p class="text-xs text-base-content/75 mt-0.5">
                   {formatNumber(row.formasiCount)} posisi dibuka
                 </p>
               </div>
@@ -70,7 +70,7 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-base-content/65">Total Kuota</span>
-              <span class="font-bold text-primary tabular-nums">{formatNumber(row.totalKuota)} orang</span>
+              <span class="font-bold text-lime-700 dark:text-lime-400 tabular-nums">{formatNumber(row.totalKuota)} orang</span>
             </div>
             <div class="w-full h-2 rounded-full bg-base-200 overflow-hidden">
               <div
@@ -81,7 +81,7 @@
           </div>
 
           <div class="flex items-center justify-between text-xs pt-1 border-t border-base-200">
-            <span class="text-base-content/60">Rentang Penghasilan</span>
+            <span class="text-base-content/75">Rentang Penghasilan</span>
             <span class="font-semibold">{formatSalaryRange(row.minSalary, row.maxSalary)}</span>
           </div>
         </div>

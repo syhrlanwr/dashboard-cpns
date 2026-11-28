@@ -33,7 +33,7 @@
   {:else if items.length === 0}
     <div role="status" class="card bg-base-100 border border-base-300 p-8 text-center space-y-2">
       <p class="font-semibold">Tidak ada formasi yang cocok</p>
-      <p class="text-sm text-base-content/60">Ubah kata kunci atau reset filter yang aktif.</p>
+      <p class="text-sm text-base-content/75">Ubah kata kunci atau reset filter yang aktif.</p>
     </div>
   {:else}
     <ul class="space-y-2.5">
@@ -92,7 +92,7 @@
               {item.instansi}
             </p>
 
-            <div class="flex items-center gap-1.5 text-xs text-base-content/60">
+            <div class="flex items-center gap-1.5 text-xs text-base-content/75">
               <MapPin class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span class="line-clamp-1">{item.lokasi_formasi}</span>
             </div>
@@ -100,7 +100,7 @@
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1 border-t border-base-200 text-xs">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="badge badge-xs badge-outline shrink-0">{item.jenis_formasi}</span>
-                <span class="font-semibold text-primary whitespace-nowrap">{formatNumber(item.jumlah)} kuota</span>
+                <span class="font-semibold text-lime-700 dark:text-lime-400 whitespace-nowrap tabular-nums">{formatNumber(item.jumlah)} kuota</span>
               </div>
               <span class="text-base-content/70 font-medium">
                 {formatSalaryRange(item.penghasilan_min, item.penghasilan_max)}
@@ -113,7 +113,7 @@
 
     {#if totalPages > 1}
       <nav aria-label="Paginasi formasi" class="flex items-center justify-between pt-2">
-        <span class="text-xs text-base-content/60">
+        <span class="text-xs text-base-content/75">
           Halaman {currentPage} dari {totalPages}
         </span>
         <div class="join">

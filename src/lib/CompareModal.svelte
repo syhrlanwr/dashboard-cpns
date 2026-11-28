@@ -36,7 +36,7 @@
     </div>
 
     {#if items.length === 0}
-      <p class="text-sm text-base-content/60 py-6 text-center">
+      <p class="text-sm text-base-content/75 py-6 text-center">
         Belum ada formasi yang dipilih untuk dibandingkan.
       </p>
     {:else}
@@ -90,7 +90,7 @@
                       </span>
                     {/each}
                     {#if eduList.length > 6}
-                      <span class="text-[11px] text-base-content/60">+{eduList.length - 6} lainnya</span>
+                      <span class="text-[11px] text-base-content/75">+{eduList.length - 6} lainnya</span>
                     {/if}
                   </dd>
                 </div>
@@ -99,7 +99,7 @@
                     Persyaratan ({reqList.length})
                   </dt>
                   {#if reqList.length === 0}
-                    <dd class="text-base-content/60">Tidak ada rincian persyaratan khusus.</dd>
+                    <dd class="text-base-content/75">Tidak ada rincian persyaratan khusus.</dd>
                   {:else}
                     <dd>
                       <ol class="space-y-1.5">

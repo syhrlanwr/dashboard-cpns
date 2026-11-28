@@ -113,11 +113,11 @@
       aria-controls={listboxId}
       onclick={toggleOpen}
     >
-      <span class="truncate text-xs {value ? 'text-base-content font-medium' : 'text-base-content/60'}">
+      <span class="truncate text-xs {value ? 'text-base-content font-medium' : 'text-base-content/75'}">
         {value || placeholder}
       </span>
       <ChevronDown
-        class="w-3.5 h-3.5 text-base-content/60 shrink-0 transition-transform motion-reduce:transition-none {open ? 'rotate-180' : ''}"
+        class="w-3.5 h-3.5 text-base-content/75 shrink-0 transition-transform motion-reduce:transition-none {open ? 'rotate-180' : ''}"
         aria-hidden="true"
       />
     </button>
@@ -138,7 +138,7 @@
     <div class="absolute left-0 right-0 mt-1 z-50 rounded-box bg-base-100 border border-base-300 shadow-lg overflow-hidden">
       <div class="p-2 border-b border-base-200">
         <label class="input input-xs input-bordered flex items-center gap-1.5 w-full">
-          <Search class="w-3.5 h-3.5 text-base-content/50 shrink-0" aria-hidden="true" />
+          <Search class="w-3.5 h-3.5 text-base-content/70 shrink-0" aria-hidden="true" />
           <input
             bind:this={inputEl}
             type="text"
@@ -164,7 +164,7 @@
           <button
             type="button"
             class="w-full text-left px-2.5 py-1.5 rounded flex items-center justify-between gap-2 hover:bg-base-200 {activeIndex === 0 ? 'bg-base-200' : ''} {!value
-              ? 'bg-primary/10 text-primary font-semibold'
+              ? 'bg-primary/15 text-lime-800 dark:text-lime-300 font-semibold'
               : ''}"
             onclick={() => selectOption('')}
           >
@@ -176,14 +176,14 @@
         </li>
 
         {#if visibleOptions.length === 0}
-          <li class="px-2.5 py-3 text-center text-base-content/50">Tidak ditemukan</li>
+          <li class="px-2.5 py-3 text-center text-base-content/70">Tidak ditemukan</li>
         {:else}
           {#each visibleOptions as opt, idx}
             <li id={`${listboxId}-opt-${idx + 1}`} role="option" aria-selected={value === opt}>
               <button
                 type="button"
                 class="w-full text-left px-2.5 py-1.5 rounded flex items-center justify-between gap-2 hover:bg-base-200 {activeIndex === idx + 1 ? 'bg-base-200' : ''} {value === opt
-                  ? 'bg-primary/10 text-primary font-semibold'
+                  ? 'bg-primary/15 text-lime-800 dark:text-lime-300 font-semibold'
                   : ''}"
                 onclick={() => selectOption(opt)}
               >
@@ -195,7 +195,7 @@
             </li>
           {/each}
           {#if filteredOptions.length > MAX_VISIBLE_OPTIONS}
-            <li class="px-2.5 py-1.5 text-center text-[11px] text-base-content/55 border-t border-base-200">
+            <li class="px-2.5 py-1.5 text-center text-[11px] text-base-content/70 border-t border-base-200">
               Menampilkan {MAX_VISIBLE_OPTIONS} dari {filteredOptions.length} — ketik untuk mempersempit
             </li>
           {/if}
