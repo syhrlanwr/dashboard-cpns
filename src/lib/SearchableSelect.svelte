@@ -196,7 +196,7 @@
           {/each}
           {#if filteredOptions.length > MAX_VISIBLE_OPTIONS}
             <li class="px-2.5 py-1.5 text-center text-[11px] text-base-content/70 border-t border-base-200">
-              Menampilkan {MAX_VISIBLE_OPTIONS} dari {filteredOptions.length} — ketik untuk mempersempit
+              Menampilkan {MAX_VISIBLE_OPTIONS} dari {filteredOptions.length}, ketik untuk mempersempit
             </li>
           {/if}
         {/if}
