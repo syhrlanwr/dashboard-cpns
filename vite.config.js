@@ -6,22 +6,26 @@ import {
   getAllFormasi,
   getFormasiCount,
   getLastSyncedAt,
+  getTahapanCache,
   listFavorites,
   replaceAllFormasi,
+  saveTahapanCache,
   upsertFavorite,
 } from './server/db.js';
 
 const SSCASN_SPF_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/spf';
+const SSCASN_TAHAPAN_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/tahapan';
 const TARGET_EVENT = 'Seleksi CASN Nasional 2026';
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const TAHAPAN_TTL_MS = 60 * 60 * 1000;
 
 /**
  * Fetch JSON over IPv4 because the upstream BKN endpoint can time out on IPv6.
  */
-function fetchSscasnFormasi() {
+function fetchSscasnJson(targetUrl) {
   return new Promise((resolve, reject) => {
     const req = https.get(
-      SSCASN_SPF_URL,
+      targetUrl,
       {
         family: 4,
         timeout: 30000,
@@ -116,7 +120,7 @@ function attachApiMiddleware(server) {
         return;
       }
 
-      const raw = await fetchSscasnFormasi();
+      const raw = await fetchSscasnJson(SSCASN_SPF_URL);
       if (raw?.error !== false || !Array.isArray(raw?.data)) {
         throw new Error(raw?.message || 'Format respons API SSCASN tidak valid');
       }
@@ -143,6 +147,64 @@ function attachApiMiddleware(server) {
       sendJson(res, 502, {
         error: true,
         message: err?.message || 'Gagal mengambil data formasi dari SSCASN',
+      });
+    }
+  });
+
+  server.middlewares.use('/api/tahapan', async (req, res, next) => {
+    if (req.method !== 'GET') return next();
+    const url = new URL(req.url || '/', 'http://localhost');
+    const forceRefresh = url.searchParams.get('refresh') === '1';
+
+    try {
+      const now = Date.now();
+      const cached = getTahapanCache();
+      const cacheValid =
+        cached && Array.isArray(cached.data) && now - cached.syncedAt < TAHAPAN_TTL_MS;
+
+      if (!forceRefresh && cacheValid) {
+        sendJson(
+          res,
+          200,
+          {
+            error: false,
+            event: TARGET_EVENT,
+            fetchedAt: cached.syncedAt,
+            cached: true,
+            data: cached.data,
+          },
+          { 'X-Cache': 'HIT-SQLITE' }
+        );
+        return;
+      }
+
+      const raw = await fetchSscasnJson(SSCASN_TAHAPAN_URL);
+      if (raw?.error !== false || !Array.isArray(raw?.data)) {
+        throw new Error(raw?.message || 'Format respons jadwal SSCASN tidak valid');
+      }
+
+      const filtered = raw.data.filter(
+        (item) => (item.event_nama || '').toLowerCase().includes('casn nasional')
+      );
+      const syncedAt = Date.now();
+      saveTahapanCache(filtered, syncedAt);
+
+      sendJson(
+        res,
+        200,
+        {
+          error: false,
+          event: TARGET_EVENT,
+          fetchedAt: syncedAt,
+          cached: false,
+          data: filtered,
+        },
+        { 'X-Cache': 'MISS-SYNCED' }
+      );
+    } catch (err) {
+      sendJson(res, 502, {
+        error: true,
+        message: err?.message || 'Gagal mengambil jadwal seleksi dari SSCASN',
       });
     }
   });

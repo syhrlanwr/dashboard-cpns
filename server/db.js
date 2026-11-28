@@ -118,6 +118,39 @@ export function listFavorites() {
     .all();
 }
 
+export function getTahapanCache() {
+  const db = getDb();
+  const dataRow = db.prepare(`SELECT value FROM sync_meta WHERE key = 'tahapan_data'`).get();
+  const timeRow = db.prepare(`SELECT value FROM sync_meta WHERE key = 'tahapan_synced_at'`).get();
+  if (!dataRow || !timeRow) return null;
+  try {
+    return {
+      data: JSON.parse(dataRow.value),
+      syncedAt: Number(timeRow.value) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveTahapanCache(data, syncedAt) {
+  const db = getDb();
+  const stmt = db.prepare(`
+    INSERT INTO sync_meta (key, value)
+    VALUES (?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+  `);
+  db.exec('BEGIN');
+  try {
+    stmt.run('tahapan_data', JSON.stringify(data));
+    stmt.run('tahapan_synced_at', String(syncedAt));
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 export function upsertFavorite(formasiId, { favorite = true, note } = {}) {
   const db = getDb();
   if (!favorite) {
