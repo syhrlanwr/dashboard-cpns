@@ -151,6 +151,19 @@
     }
   }
 
+  async function fetchJsonSafe(url, fallbackError) {
+    const res = await fetch(url);
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error(`${fallbackError} (HTTP ${res.status})`);
+    }
+    const payload = await res.json();
+    if (!res.ok || payload.error) {
+      throw new Error(payload.message || `HTTP ${res.status}`);
+    }
+    return payload;
+  }
+
   async function fetchData() {
     loading = true;
     tahapanLoading = true;
@@ -158,20 +171,8 @@
     tahapanError = '';
 
     const [formasiRes, tahapanRes] = await Promise.allSettled([
-      fetch('/api/formasi').then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok || payload.error) {
-          throw new Error(payload.message || `HTTP ${res.status}`);
-        }
-        return payload;
-      }),
-      fetch('/api/tahapan').then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok || payload.error) {
-          throw new Error(payload.message || `HTTP ${res.status}`);
-        }
-        return payload;
-      }),
+      fetchJsonSafe('/api/formasi', 'Server formasi sedang tidak dapat dijangkau'),
+      fetchJsonSafe('/api/tahapan', 'Server jadwal sedang tidak dapat dijangkau'),
     ]);
 
     if (formasiRes.status === 'fulfilled') {
