@@ -12,6 +12,7 @@ import {
   saveTahapanCache,
 } from './server/db.js';
 
+const SSCASN_EVENT_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/event';
 const SSCASN_SPF_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/spf';
 const SSCASN_TAHAPAN_URL = 'https://api-rekrutmen.bkn.go.id/portal/api/tahapan';
 const TARGET_EVENT = 'Seleksi CASN Nasional 2026';
@@ -19,7 +20,8 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 const TAHAPAN_TTL_MS = CACHE_TTL_MS;
 
 /**
- * Fetch JSON over IPv4 because the upstream BKN endpoint can time out on IPv6.
+ * Fetch gzipped JSON over IPv4 because the upstream BKN endpoint can time out on IPv6
+ * and payloads can exceed 50 MB uncompressed.
  */
 function fetchSscasnJson(targetUrl) {
   return new Promise((resolve, reject) => {
@@ -27,9 +29,10 @@ function fetchSscasnJson(targetUrl) {
       targetUrl,
       {
         family: 4,
-        timeout: 30000,
+        timeout: 60000,
         headers: {
           Accept: 'application/json',
+          'Accept-Encoding': 'gzip, deflate',
           Origin: 'https://sscasn.bkn.go.id',
           Referer: 'https://sscasn.bkn.go.id/',
           'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36',
@@ -45,7 +48,14 @@ function fetchSscasnJson(targetUrl) {
         res.on('data', (chunk) => chunks.push(chunk));
         res.on('end', () => {
           try {
-            const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            let buf = Buffer.concat(chunks);
+            const encoding = String(res.headers['content-encoding'] || '').toLowerCase();
+            if (encoding.includes('gzip')) {
+              buf = zlib.gunzipSync(buf);
+            } else if (encoding.includes('deflate')) {
+              buf = zlib.inflateSync(buf);
+            }
+            const parsed = JSON.parse(buf.toString('utf8'));
             resolve(parsed);
           } catch (err) {
             reject(new Error(`Gagal mem-parsing JSON SSCASN: ${err.message}`));
@@ -54,7 +64,7 @@ function fetchSscasnJson(targetUrl) {
       }
     );
     req.on('timeout', () => {
-      req.destroy(new Error('Koneksi ke API SSCASN timeout (30s)'));
+      req.destroy(new Error('Koneksi ke API SSCASN timeout (60s)'));
     });
     req.on('error', reject);
   });
@@ -131,11 +141,22 @@ function attachApiMiddleware(server) {
       try {
         if (!inFlightFormasi) {
           inFlightFormasi = (async () => {
-            const raw = await fetchSscasnJson(SSCASN_SPF_URL);
+            const eventsRaw = await fetchSscasnJson(SSCASN_EVENT_URL);
+            if (eventsRaw?.error !== false || !Array.isArray(eventsRaw?.data)) {
+              throw new Error(eventsRaw?.message || 'Format respons daftar event SSCASN tidak valid');
+            }
+            const targetEvent = eventsRaw.data.find((ev) => ev.nama_event === TARGET_EVENT);
+            if (!targetEvent?.event_id) {
+              throw new Error(`Event "${TARGET_EVENT}" tidak ditemukan di API SSCASN`);
+            }
+
+            const raw = await fetchSscasnJson(
+              `${SSCASN_SPF_URL}/${encodeURIComponent(targetEvent.event_id)}`
+            );
             if (raw?.error !== false || !Array.isArray(raw?.data)) {
               throw new Error(raw?.message || 'Format respons API SSCASN tidak valid');
             }
-            const filtered = raw.data.filter((item) => item.nama_event === TARGET_EVENT);
+            const filtered = raw.data;
             const syncedAt = Date.now();
             replaceAllFormasi(filtered, syncedAt);
             warmFormasiCache = buildSerializedEntry(
