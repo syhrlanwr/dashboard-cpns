@@ -128,37 +128,63 @@ function attachApiMiddleware(server) {
         return;
       }
 
-      if (!inFlightFormasi) {
-        inFlightFormasi = (async () => {
-          const raw = await fetchSscasnJson(SSCASN_SPF_URL);
-          if (raw?.error !== false || !Array.isArray(raw?.data)) {
-            throw new Error(raw?.message || 'Format respons API SSCASN tidak valid');
-          }
-          const filtered = raw.data.filter((item) => item.nama_event === TARGET_EVENT);
-          const syncedAt = Date.now();
-          replaceAllFormasi(filtered, syncedAt);
-          warmFormasiCache = buildSerializedEntry(
-            {
-              error: false,
-              event: TARGET_EVENT,
-              fetchedAt: syncedAt,
-              cached: true,
-              storage: 'sqlite',
-              total: filtered.length,
-              data: filtered,
-            },
-            syncedAt
-          );
-          return { syncedAt, filtered };
-        })().finally(() => {
-          inFlightFormasi = null;
-        });
-      }
+      try {
+        if (!inFlightFormasi) {
+          inFlightFormasi = (async () => {
+            const raw = await fetchSscasnJson(SSCASN_SPF_URL);
+            if (raw?.error !== false || !Array.isArray(raw?.data)) {
+              throw new Error(raw?.message || 'Format respons API SSCASN tidak valid');
+            }
+            const filtered = raw.data.filter((item) => item.nama_event === TARGET_EVENT);
+            const syncedAt = Date.now();
+            replaceAllFormasi(filtered, syncedAt);
+            warmFormasiCache = buildSerializedEntry(
+              {
+                error: false,
+                event: TARGET_EVENT,
+                fetchedAt: syncedAt,
+                cached: true,
+                storage: 'sqlite',
+                total: filtered.length,
+                data: filtered,
+              },
+              syncedAt
+            );
+            return { syncedAt, filtered };
+          })().finally(() => {
+            inFlightFormasi = null;
+          });
+        }
 
-      await inFlightFormasi;
-      sendSerializedJson(req, res, 200, warmFormasiCache.json, warmFormasiCache.gz, {
-        'X-Cache': 'MISS-SYNCED',
-      });
+        await inFlightFormasi;
+        sendSerializedJson(req, res, 200, warmFormasiCache.json, warmFormasiCache.gz, {
+          'X-Cache': 'MISS-SYNCED',
+        });
+      } catch (upstreamErr) {
+        // Fallback to stale SQLite data if upstream SSCASN is temporarily down/slow
+        if (existingCount > 0) {
+          if (!warmFormasiCache || warmFormasiCache.syncedAt !== lastSyncedAt) {
+            const data = getAllFormasi();
+            warmFormasiCache = buildSerializedEntry(
+              {
+                error: false,
+                event: TARGET_EVENT,
+                fetchedAt: lastSyncedAt,
+                cached: true,
+                storage: 'sqlite',
+                total: data.length,
+                data,
+              },
+              lastSyncedAt
+            );
+          }
+          sendSerializedJson(req, res, 200, warmFormasiCache.json, warmFormasiCache.gz, {
+            'X-Cache': 'STALE-SQLITE',
+          });
+          return;
+        }
+        throw upstreamErr;
+      }
     } catch (err) {
       sendJson(req, res, 502, {
         error: true,
@@ -195,37 +221,59 @@ function attachApiMiddleware(server) {
         return;
       }
 
-      if (!inFlightTahapan) {
-        inFlightTahapan = (async () => {
-          const raw = await fetchSscasnJson(SSCASN_TAHAPAN_URL);
-          if (raw?.error !== false || !Array.isArray(raw?.data)) {
-            throw new Error(raw?.message || 'Format respons jadwal SSCASN tidak valid');
-          }
-          const filtered = raw.data.filter((item) =>
-            (item.event_nama || '').toLowerCase().includes('casn nasional')
-          );
-          const syncedAt = Date.now();
-          saveTahapanCache(filtered, syncedAt);
-          warmTahapanCache = buildSerializedEntry(
-            {
-              error: false,
-              event: TARGET_EVENT,
-              fetchedAt: syncedAt,
-              cached: true,
-              data: filtered,
-            },
-            syncedAt
-          );
-          return { syncedAt, filtered };
-        })().finally(() => {
-          inFlightTahapan = null;
-        });
-      }
+      try {
+        if (!inFlightTahapan) {
+          inFlightTahapan = (async () => {
+            const raw = await fetchSscasnJson(SSCASN_TAHAPAN_URL);
+            if (raw?.error !== false || !Array.isArray(raw?.data)) {
+              throw new Error(raw?.message || 'Format respons jadwal SSCASN tidak valid');
+            }
+            const filtered = raw.data.filter((item) =>
+              (item.event_nama || '').toLowerCase().includes('casn nasional')
+            );
+            const syncedAt = Date.now();
+            saveTahapanCache(filtered, syncedAt);
+            warmTahapanCache = buildSerializedEntry(
+              {
+                error: false,
+                event: TARGET_EVENT,
+                fetchedAt: syncedAt,
+                cached: true,
+                data: filtered,
+              },
+              syncedAt
+            );
+            return { syncedAt, filtered };
+          })().finally(() => {
+            inFlightTahapan = null;
+          });
+        }
 
-      await inFlightTahapan;
-      sendSerializedJson(req, res, 200, warmTahapanCache.json, warmTahapanCache.gz, {
-        'X-Cache': 'MISS-SYNCED',
-      });
+        await inFlightTahapan;
+        sendSerializedJson(req, res, 200, warmTahapanCache.json, warmTahapanCache.gz, {
+          'X-Cache': 'MISS-SYNCED',
+        });
+      } catch (upstreamErr) {
+        if (cached && Array.isArray(cached.data)) {
+          if (!warmTahapanCache || warmTahapanCache.syncedAt !== cached.syncedAt) {
+            warmTahapanCache = buildSerializedEntry(
+              {
+                error: false,
+                event: TARGET_EVENT,
+                fetchedAt: cached.syncedAt,
+                cached: true,
+                data: cached.data,
+              },
+              cached.syncedAt
+            );
+          }
+          sendSerializedJson(req, res, 200, warmTahapanCache.json, warmTahapanCache.gz, {
+            'X-Cache': 'STALE-SQLITE',
+          });
+          return;
+        }
+        throw upstreamErr;
+      }
     } catch (err) {
       sendJson(req, res, 502, {
         error: true,
