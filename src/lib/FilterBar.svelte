@@ -5,6 +5,7 @@
   let {
     searchQuery = $bindable(''),
     selectedInstansi = $bindable(''),
+    selectedJabatan = $bindable(''),
     selectedPendidikan = $bindable(''),
     selectedJenisFormasi = $bindable(''),
     selectedLokasi = $bindable(''),
@@ -13,6 +14,7 @@
     onlyFavorites = $bindable(false),
     sortBy = $bindable('kuota-desc'),
     instansiOptions = [],
+    jabatanOptions = [],
     pendidikanOptions = [],
     jenisFormasiOptions = [],
     lokasiOptions = [],
@@ -38,6 +40,7 @@
   const activeDropdownCount = $derived(
     [
       selectedInstansi,
+      selectedJabatan,
       selectedPendidikan,
       selectedJenisFormasi,
       selectedLokasi,
@@ -113,10 +116,10 @@
       </div>
     </div>
 
-    <!-- Row 2: 4 Searchable Dropdowns -->
+    <!-- Row 2: 5 Searchable Dropdowns -->
     <div
       id="mobile-filter-dropdowns"
-      class="{mobileFiltersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"
+      class="{mobileFiltersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3"
     >
       <SearchableSelect
         options={instansiOptions}
@@ -124,6 +127,14 @@
         label="Filter instansi"
         placeholder={`Semua Instansi (${instansiOptions.length})`}
         searchPlaceholder="Cari instansi..."
+      />
+
+      <SearchableSelect
+        options={jabatanOptions}
+        bind:value={selectedJabatan}
+        label="Filter nama jabatan"
+        placeholder={`Semua Jabatan (${jabatanOptions.length})`}
+        searchPlaceholder="Cari nama jabatan..."
       />
 
       <SearchableSelect

@@ -43,6 +43,7 @@
   // Filters
   let searchQuery = $state('');
   let selectedInstansi = $state('');
+  let selectedJabatan = $state('');
   let selectedJenisFormasi = $state('');
   let selectedPendidikan = $state('');
   let selectedLokasi = $state('');
@@ -253,6 +254,12 @@
     )
   );
 
+  const jabatanOptions = $derived(
+    [...new Set(allFormasi.map((x) => x.nama_jabatan).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'id')
+    )
+  );
+
   const jenisFormasiOptions = $derived(
     [...new Set(allFormasi.map((x) => x.jenis_formasi).filter(Boolean))].sort((a, b) =>
       a.localeCompare(b, 'id')
@@ -276,6 +283,7 @@
     const result = allFormasi.filter((item) => {
       if (onlyFavorites && !favSet.has(item.id)) return false;
       if (selectedInstansi && item.instansi !== selectedInstansi) return false;
+      if (selectedJabatan && item.nama_jabatan !== selectedJabatan) return false;
       if (selectedJenisFormasi && item.jenis_formasi !== selectedJenisFormasi) return false;
       if (selectedLokasi && item.lokasi_formasi !== selectedLokasi) return false;
       if (!matchesEducation(item.nama_pendidikan, selectedPendidikan)) return false;
@@ -326,6 +334,7 @@
     Boolean(
       searchQuery ||
         selectedInstansi ||
+        selectedJabatan ||
         selectedJenisFormasi ||
         selectedPendidikan ||
         selectedLokasi ||
@@ -350,6 +359,7 @@
   function resetFilters() {
     searchQuery = '';
     selectedInstansi = '';
+    selectedJabatan = '';
     selectedJenisFormasi = '';
     selectedPendidikan = '';
     selectedLokasi = '';
@@ -362,6 +372,7 @@
   $effect(() => {
     searchQuery;
     selectedInstansi;
+    selectedJabatan;
     selectedJenisFormasi;
     selectedPendidikan;
     selectedLokasi;
@@ -506,6 +517,7 @@
       <FilterBar
         bind:searchQuery
         bind:selectedInstansi
+        bind:selectedJabatan
         bind:selectedPendidikan
         bind:selectedJenisFormasi
         bind:selectedLokasi
@@ -514,6 +526,7 @@
         bind:onlyFavorites
         bind:sortBy
         {instansiOptions}
+        {jabatanOptions}
         {pendidikanOptions}
         {jenisFormasiOptions}
         {lokasiOptions}
