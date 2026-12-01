@@ -248,45 +248,31 @@
     }
   });
 
-  const instansiOptions = $derived(
-    [...new Set(allFormasi.map((x) => x.instansi).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'id')
-    )
-  );
+  function uniqueSorted(values) {
+    return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+  }
 
-  const jabatanOptions = $derived(
-    [...new Set(allFormasi.map((x) => x.nama_jabatan).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'id')
-    )
-  );
-
-  const jenisFormasiOptions = $derived(
-    [...new Set(allFormasi.map((x) => x.jenis_formasi).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'id')
-    )
-  );
-
-  const lokasiOptions = $derived(
-    [...new Set(allFormasi.map((x) => x.lokasi_formasi).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'id')
-    )
-  );
-
-  const pendidikanOptions = $derived(extractEducationOptions(allFormasi));
-
-  const filteredFormasi = $derived.by(() => {
+  function filterByCriteria(items, omitKey = null) {
     const q = searchQuery.trim().toLowerCase();
     const favSet = new Set(favoriteIds);
     const parsedAge = userAge !== '' && userAge !== null ? Number(userAge) : null;
     const parsedMinSalary = minSalary !== '' ? Number(minSalary) : null;
 
-    const result = allFormasi.filter((item) => {
+    return items.filter((item) => {
       if (onlyFavorites && !favSet.has(item.id)) return false;
-      if (selectedInstansi && item.instansi !== selectedInstansi) return false;
-      if (selectedJabatan && item.nama_jabatan !== selectedJabatan) return false;
-      if (selectedJenisFormasi && item.jenis_formasi !== selectedJenisFormasi) return false;
-      if (selectedLokasi && item.lokasi_formasi !== selectedLokasi) return false;
-      if (!matchesEducation(item.nama_pendidikan, selectedPendidikan)) return false;
+      if (omitKey !== 'instansi' && selectedInstansi && item.instansi !== selectedInstansi) return false;
+      if (omitKey !== 'jabatan' && selectedJabatan && item.nama_jabatan !== selectedJabatan) return false;
+      if (
+        omitKey !== 'jenisFormasi' &&
+        selectedJenisFormasi &&
+        item.jenis_formasi !== selectedJenisFormasi
+      ) {
+        return false;
+      }
+      if (omitKey !== 'lokasi' && selectedLokasi && item.lokasi_formasi !== selectedLokasi) return false;
+      if (omitKey !== 'pendidikan' && !matchesEducation(item.nama_pendidikan, selectedPendidikan)) {
+        return false;
+      }
 
       if (parsedAge !== null && !Number.isNaN(parsedAge)) {
         const minAge = item.usia_min ?? 0;
@@ -302,6 +288,32 @@
       if (q && !item._searchText.includes(q)) return false;
       return true;
     });
+  }
+
+  const allInstansiList = $derived(uniqueSorted(allFormasi.map((x) => x.instansi)));
+
+  const instansiOptions = $derived(
+    uniqueSorted(filterByCriteria(allFormasi, 'instansi').map((x) => x.instansi))
+  );
+
+  const jabatanOptions = $derived(
+    uniqueSorted(filterByCriteria(allFormasi, 'jabatan').map((x) => x.nama_jabatan))
+  );
+
+  const jenisFormasiOptions = $derived(
+    uniqueSorted(filterByCriteria(allFormasi, 'jenisFormasi').map((x) => x.jenis_formasi))
+  );
+
+  const lokasiOptions = $derived(
+    uniqueSorted(filterByCriteria(allFormasi, 'lokasi').map((x) => x.lokasi_formasi))
+  );
+
+  const pendidikanOptions = $derived(
+    extractEducationOptions(filterByCriteria(allFormasi, 'pendidikan'))
+  );
+
+  const filteredFormasi = $derived.by(() => {
+    const result = filterByCriteria(allFormasi);
 
     return [...result].sort((a, b) => {
       if (sortBy === 'kuota-desc') return (b.jumlah || 0) - (a.jumlah || 0);
@@ -312,6 +324,19 @@
         return (a.instansi || '').localeCompare(b.instansi || '', 'id');
       return 0;
     });
+  });
+
+  $effect(() => {
+    if (allFormasi.length === 0) return;
+    if (selectedInstansi && !instansiOptions.includes(selectedInstansi)) selectedInstansi = '';
+    if (selectedJabatan && !jabatanOptions.includes(selectedJabatan)) selectedJabatan = '';
+    if (selectedJenisFormasi && !jenisFormasiOptions.includes(selectedJenisFormasi)) {
+      selectedJenisFormasi = '';
+    }
+    if (selectedLokasi && !lokasiOptions.includes(selectedLokasi)) selectedLokasi = '';
+    if (selectedPendidikan && !pendidikanOptions.includes(selectedPendidikan)) {
+      selectedPendidikan = '';
+    }
   });
 
   const totalPages = $derived(Math.max(1, Math.ceil(filteredFormasi.length / PAGE_SIZE)));
@@ -469,7 +494,7 @@
       filteredCount={filteredFormasi.length}
       totalCount={allFormasi.length}
       totalKuota={totalKuotaFiltered}
-      instansiCount={instansiOptions.length}
+      instansiCount={allInstansiList.length}
       favoriteCount={favoriteIds.length}
     />
 
@@ -575,7 +600,7 @@
     {:else}
       <TahapanView
         instansiList={tahapanData}
-        allInstansi={instansiOptions}
+        allInstansi={allInstansiList}
         loading={tahapanLoading}
         errorMsg={tahapanError}
         onRetry={() => fetchData()}
