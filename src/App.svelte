@@ -46,7 +46,7 @@
   let selectedJabatan = $state('');
   let selectedJenisFormasi = $state('');
   let selectedPendidikan = $state('');
-  let exactEducationOnly = $state(false);
+  let educationMode = $state('any');
   let selectedLokasi = $state('');
   let userAge = $state('');
   let minSalary = $state('');
@@ -273,7 +273,7 @@
       if (omitKey !== 'lokasi' && selectedLokasi && item.lokasi_formasi !== selectedLokasi) return false;
       if (
         omitKey !== 'pendidikan' &&
-        !matchesEducation(item.nama_pendidikan, selectedPendidikan, exactEducationOnly)
+        !matchesEducation(item.nama_pendidikan, selectedPendidikan, educationMode)
       ) {
         return false;
       }
@@ -341,8 +341,8 @@
     if (selectedPendidikan && !pendidikanOptions.includes(selectedPendidikan)) {
       selectedPendidikan = '';
     }
-    if (!selectedPendidikan && exactEducationOnly) {
-      exactEducationOnly = false;
+    if (!selectedPendidikan && educationMode !== 'any') {
+      educationMode = 'any';
     }
   });
 
@@ -369,7 +369,7 @@
         selectedJabatan ||
         selectedJenisFormasi ||
         selectedPendidikan ||
-        exactEducationOnly ||
+        educationMode !== 'any' ||
         selectedLokasi ||
         userAge !== '' ||
         minSalary !== '' ||
@@ -395,7 +395,7 @@
     selectedJabatan = '';
     selectedJenisFormasi = '';
     selectedPendidikan = '';
-    exactEducationOnly = false;
+    educationMode = 'any';
     selectedLokasi = '';
     userAge = '';
     minSalary = '';
@@ -409,7 +409,7 @@
     selectedJabatan;
     selectedJenisFormasi;
     selectedPendidikan;
-    exactEducationOnly;
+    educationMode;
     selectedLokasi;
     userAge;
     minSalary;
@@ -554,7 +554,7 @@
         bind:selectedInstansi
         bind:selectedJabatan
         bind:selectedPendidikan
-        bind:exactEducationOnly
+        bind:educationMode
         bind:selectedJenisFormasi
         bind:selectedLokasi
         bind:userAge

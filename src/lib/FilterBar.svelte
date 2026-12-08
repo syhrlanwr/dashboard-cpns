@@ -7,7 +7,7 @@
     selectedInstansi = $bindable(''),
     selectedJabatan = $bindable(''),
     selectedPendidikan = $bindable(''),
-    exactEducationOnly = $bindable(false),
+    educationMode = $bindable('any'),
     selectedJenisFormasi = $bindable(''),
     selectedLokasi = $bindable(''),
     userAge = $bindable(''),
@@ -177,16 +177,41 @@
         </button>
 
         {#if selectedPendidikan}
-          <button
-            type="button"
-            class="btn btn-sm lg:btn-xs {exactEducationOnly ? 'btn-primary' : 'btn-outline border-base-300'}"
-            aria-pressed={exactEducationOnly}
-            title="Hanya tampilkan formasi yang tidak mencampur dengan jurusan lain"
-            onclick={() => (exactEducationOnly = !exactEducationOnly)}
-          >
-            <GraduationCap class="w-3.5 h-3.5" aria-hidden="true" />
-            Khusus Jurusan Ini Saja
-          </button>
+          <div role="group" aria-label="Cakupan jurusan pendidikan" class="join">
+            <button
+              type="button"
+              class="join-item btn btn-sm lg:btn-xs {educationMode === 'any'
+                ? 'btn-primary'
+                : 'btn-outline border-base-300'}"
+              aria-pressed={educationMode === 'any'}
+              onclick={() => (educationMode = 'any')}
+            >
+              Semua
+            </button>
+            <button
+              type="button"
+              class="join-item btn btn-sm lg:btn-xs {educationMode === 'exact'
+                ? 'btn-primary'
+                : 'btn-outline border-base-300'}"
+              aria-pressed={educationMode === 'exact'}
+              title="Hanya formasi dengan 1 jurusan ini saja"
+              onclick={() => (educationMode = 'exact')}
+            >
+              <GraduationCap class="w-3.5 h-3.5" aria-hidden="true" />
+              Khusus Jurusan Ini
+            </button>
+            <button
+              type="button"
+              class="join-item btn btn-sm lg:btn-xs {educationMode === 'max5'
+                ? 'btn-primary'
+                : 'btn-outline border-base-300'}"
+              aria-pressed={educationMode === 'max5'}
+              title="Jurusan ini ditambah maksimal 5 jurusan lain (total maks. 6)"
+              onclick={() => (educationMode = 'max5')}
+            >
+              Maks. +5 Jurusan Lain
+            </button>
+          </div>
         {/if}
 
         {#if hasActiveFilters}
