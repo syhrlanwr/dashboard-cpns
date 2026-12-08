@@ -1,5 +1,5 @@
 <script>
-  import { Bookmark, Download, FilterX, Search, SlidersHorizontal, Upload } from '@lucide/svelte';
+  import { Bookmark, Download, FilterX, GraduationCap, Search, SlidersHorizontal, Upload } from '@lucide/svelte';
   import SearchableSelect from './SearchableSelect.svelte';
 
   let {
@@ -7,6 +7,7 @@
     selectedInstansi = $bindable(''),
     selectedJabatan = $bindable(''),
     selectedPendidikan = $bindable(''),
+    exactEducationOnly = $bindable(false),
     selectedJenisFormasi = $bindable(''),
     selectedLokasi = $bindable(''),
     userAge = $bindable(''),
@@ -174,6 +175,19 @@
           <Bookmark class="w-3.5 h-3.5 {onlyFavorites ? 'fill-current' : ''}" aria-hidden="true" />
           Hanya Favorit ({favoriteCount})
         </button>
+
+        {#if selectedPendidikan}
+          <button
+            type="button"
+            class="btn btn-sm lg:btn-xs {exactEducationOnly ? 'btn-primary' : 'btn-outline border-base-300'}"
+            aria-pressed={exactEducationOnly}
+            title="Hanya tampilkan formasi yang tidak mencampur dengan jurusan lain"
+            onclick={() => (exactEducationOnly = !exactEducationOnly)}
+          >
+            <GraduationCap class="w-3.5 h-3.5" aria-hidden="true" />
+            Khusus Jurusan Ini Saja
+          </button>
+        {/if}
 
         {#if hasActiveFilters}
           <button type="button" class="btn btn-sm lg:btn-xs btn-ghost text-error" onclick={onReset}>

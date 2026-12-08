@@ -46,9 +46,13 @@ export function extractEducationOptions(items) {
   return [...set].sort((a, b) => a.localeCompare(b, 'id'));
 }
 
-export function matchesEducation(rawEducation, selected) {
+export function matchesEducation(rawEducation, selected, exactOnly = false) {
   if (!selected) return true;
-  return splitEducationList(rawEducation).includes(selected);
+  const list = splitEducationList(rawEducation);
+  if (exactOnly) {
+    return list.length === 1 && list[0] === selected;
+  }
+  return list.includes(selected);
 }
 
 function escapeCsvCell(value) {

@@ -46,6 +46,7 @@
   let selectedJabatan = $state('');
   let selectedJenisFormasi = $state('');
   let selectedPendidikan = $state('');
+  let exactEducationOnly = $state(false);
   let selectedLokasi = $state('');
   let userAge = $state('');
   let minSalary = $state('');
@@ -270,7 +271,10 @@
         return false;
       }
       if (omitKey !== 'lokasi' && selectedLokasi && item.lokasi_formasi !== selectedLokasi) return false;
-      if (omitKey !== 'pendidikan' && !matchesEducation(item.nama_pendidikan, selectedPendidikan)) {
+      if (
+        omitKey !== 'pendidikan' &&
+        !matchesEducation(item.nama_pendidikan, selectedPendidikan, exactEducationOnly)
+      ) {
         return false;
       }
 
@@ -337,6 +341,9 @@
     if (selectedPendidikan && !pendidikanOptions.includes(selectedPendidikan)) {
       selectedPendidikan = '';
     }
+    if (!selectedPendidikan && exactEducationOnly) {
+      exactEducationOnly = false;
+    }
   });
 
   const totalPages = $derived(Math.max(1, Math.ceil(filteredFormasi.length / PAGE_SIZE)));
@@ -362,6 +369,7 @@
         selectedJabatan ||
         selectedJenisFormasi ||
         selectedPendidikan ||
+        exactEducationOnly ||
         selectedLokasi ||
         userAge !== '' ||
         minSalary !== '' ||
@@ -387,6 +395,7 @@
     selectedJabatan = '';
     selectedJenisFormasi = '';
     selectedPendidikan = '';
+    exactEducationOnly = false;
     selectedLokasi = '';
     userAge = '';
     minSalary = '';
@@ -400,6 +409,7 @@
     selectedJabatan;
     selectedJenisFormasi;
     selectedPendidikan;
+    exactEducationOnly;
     selectedLokasi;
     userAge;
     minSalary;
@@ -544,6 +554,7 @@
         bind:selectedInstansi
         bind:selectedJabatan
         bind:selectedPendidikan
+        bind:exactEducationOnly
         bind:selectedJenisFormasi
         bind:selectedLokasi
         bind:userAge
