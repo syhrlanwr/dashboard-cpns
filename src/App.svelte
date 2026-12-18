@@ -25,6 +25,7 @@
     formatTimestamp,
     matchesEducation,
   } from './lib/formatters.js';
+  import { getPageForIndex, pickRandomItem } from './lib/random.js';
 
   const PAGE_SIZE = 20;
   const THEME_KEY = 'casn-2026-theme';
@@ -55,6 +56,7 @@
 
   // Selection, compare, mobile modal & pagination
   let selectedId = $state(null);
+  let randomPickedId = $state(null);
   let compareIds = $state([]);
   let compareModalOpen = $state(false);
   let mobileDetailOpen = $state(false);
@@ -210,11 +212,19 @@
     tahapanLoading = false;
   }
 
-  function handleSelectFormasi(id) {
+  function handleSelectFormasi(id, { isRandom = false } = {}) {
     selectedId = id;
+    randomPickedId = isRandom ? id : null;
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       mobileDetailOpen = true;
     }
+  }
+
+  function handleRandomPick() {
+    const result = pickRandomItem(filteredFormasi);
+    if (!result) return;
+    currentPage = getPageForIndex(result.index, PAGE_SIZE);
+    handleSelectFormasi(result.item.id, { isRandom: true });
   }
 
   function applyTheme(nextTheme) {
@@ -567,8 +577,10 @@
         {jenisFormasiOptions}
         {lokasiOptions}
         favoriteCount={favoriteIds.length}
+        filteredCount={filteredFormasi.length}
         {hasActiveFilters}
         onReset={resetFilters}
+        onRandomPick={handleRandomPick}
         onExportBackup={exportFavoritesBackup}
         onImportBackup={importFavoritesBackup}
       />
@@ -594,6 +606,7 @@
           <DetailPanel
             item={selectedItem}
             isFavorite={selectedItem ? Boolean(favoritesMap[selectedItem.id]) : false}
+            isRandomPick={Boolean(selectedItem && selectedItem.id === randomPickedId)}
             note={selectedItem ? favoritesMap[selectedItem.id]?.note || '' : ''}
             onToggleFavorite={toggleFavorite}
             onSaveNote={saveNote}
@@ -665,6 +678,7 @@
         <DetailPanel
           item={selectedItem}
           isFavorite={Boolean(favoritesMap[selectedItem.id])}
+          isRandomPick={Boolean(selectedItem && selectedItem.id === randomPickedId)}
           note={favoritesMap[selectedItem.id]?.note || ''}
           onToggleFavorite={toggleFavorite}
           onSaveNote={saveNote}

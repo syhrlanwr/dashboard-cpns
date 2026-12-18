@@ -5,6 +5,7 @@
     Building2,
     Calendar,
     CheckCircle2,
+    Dices,
     FileText,
     GraduationCap,
     MapPin,
@@ -19,6 +20,7 @@
   let {
     item = null,
     isFavorite = false,
+    isRandomPick = false,
     note = '',
     onToggleFavorite,
     onSaveNote,
@@ -94,6 +96,12 @@
             <span class="badge badge-outline badge-sm">{item.jenis_formasi}</span>
             {#if item.jabatan_kode}
               <span class="badge badge-ghost badge-sm font-mono">{item.jabatan_kode}</span>
+            {/if}
+            {#if isRandomPick}
+              <span class="badge badge-accent badge-sm gap-1 font-medium">
+                <Dices class="w-3 h-3" aria-hidden="true" />
+                Dipilih Acak
+              </span>
             {/if}
           </div>
           <h2 class="text-lg sm:text-xl font-bold leading-snug break-words">{item.nama_jabatan}</h2>

@@ -1,5 +1,5 @@
 <script>
-  import { Bookmark, Download, FilterX, GraduationCap, Search, SlidersHorizontal, Upload } from '@lucide/svelte';
+  import { Bookmark, Dices, Download, FilterX, GraduationCap, Search, SlidersHorizontal, Upload } from '@lucide/svelte';
   import SearchableSelect from './SearchableSelect.svelte';
 
   let {
@@ -20,8 +20,10 @@
     jenisFormasiOptions = [],
     lokasiOptions = [],
     favoriteCount = 0,
+    filteredCount = 0,
     hasActiveFilters = false,
     onReset,
+    onRandomPick = null,
     onExportBackup,
     onImportBackup,
   } = $props();
@@ -174,6 +176,20 @@
         >
           <Bookmark class="w-3.5 h-3.5 {onlyFavorites ? 'fill-current' : ''}" aria-hidden="true" />
           Hanya Favorit ({favoriteCount})
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-sm lg:btn-xs btn-outline border-primary/40 text-primary hover:btn-primary"
+          disabled={filteredCount === 0}
+          title={filteredCount === 0
+            ? 'Tidak ada formasi yang cocok untuk diacak'
+            : `Acak 1 formasi dari ${filteredCount} kandidat`}
+          aria-label="Acak formasi"
+          onclick={() => onRandomPick?.()}
+        >
+          <Dices class="w-3.5 h-3.5" aria-hidden="true" />
+          Acak Formasi
         </button>
 
         {#if selectedPendidikan}
