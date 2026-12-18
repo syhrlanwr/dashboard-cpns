@@ -26,6 +26,7 @@
     matchesEducation,
   } from './lib/formatters.js';
   import { getPageForIndex, pickRandomItem } from './lib/random.js';
+  import { readLocalCache, writeLocalCache } from './lib/cache.js';
 
   const PAGE_SIZE = 20;
   const THEME_KEY = 'casn-2026-theme';
@@ -168,9 +169,27 @@
     return payload;
   }
 
-  async function fetchData() {
-    loading = true;
-    tahapanLoading = true;
+  function hydrateFormasi(rawList) {
+    return (rawList || []).map((item) => ({
+      ...item,
+      _searchText: [
+        item.nama_jabatan,
+        item.instansi,
+        item.lokasi_formasi,
+        item.nama_pendidikan,
+        item.jabatan_kode,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    }));
+  }
+
+  async function fetchData({ formasiCachedAt = null, tahapanCachedAt = null } = {}) {
+    const hasFormasi = allFormasi.length > 0;
+    const hasTahapan = tahapanData.length > 0;
+    loading = !hasFormasi;
+    tahapanLoading = !hasTahapan;
     errorMsg = '';
     tahapanError = '';
 
@@ -181,35 +200,66 @@
 
     if (formasiRes.status === 'fulfilled') {
       const payload = formasiRes.value;
-      allFormasi = (payload.data || []).map((item) => ({
-        ...item,
-        _searchText: [
-          item.nama_jabatan,
-          item.instansi,
-          item.lokasi_formasi,
-          item.nama_pendidikan,
-          item.jabatan_kode,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase(),
-      }));
-      fetchedAt = payload.fetchedAt || Date.now();
-      if (!selectedId && allFormasi.length > 0) {
-        selectedId = allFormasi[0].id;
+      const nextData = payload.data || [];
+      const nextFetchedAt = payload.fetchedAt || Date.now();
+      const shouldUpdate =
+        !hasFormasi || nextFetchedAt !== formasiCachedAt || nextData.length !== allFormasi.length;
+
+      if (shouldUpdate) {
+        allFormasi = hydrateFormasi(nextData);
+        fetchedAt = nextFetchedAt;
+        if (!selectedId && allFormasi.length > 0) {
+          selectedId = allFormasi[0].id;
+        }
+        void writeLocalCache('formasi', { data: nextData, fetchedAt: nextFetchedAt });
       }
-    } else {
+    } else if (!hasFormasi) {
       errorMsg = formasiRes.reason?.message || 'Gagal memuat data formasi.';
     }
 
     if (tahapanRes.status === 'fulfilled') {
-      tahapanData = tahapanRes.value.data || [];
-    } else {
+      const payload = tahapanRes.value;
+      const nextTahapan = payload.data || [];
+      const nextTahapanAt = payload.fetchedAt || Date.now();
+      const shouldUpdate =
+        !hasTahapan || nextTahapanAt !== tahapanCachedAt || nextTahapan.length !== tahapanData.length;
+
+      if (shouldUpdate) {
+        tahapanData = nextTahapan;
+        void writeLocalCache('tahapan', { data: nextTahapan, fetchedAt: nextTahapanAt });
+      }
+    } else if (!hasTahapan) {
       tahapanError = tahapanRes.reason?.message || 'Gagal memuat jadwal seleksi.';
     }
 
     loading = false;
     tahapanLoading = false;
+  }
+
+  async function initData() {
+    const [cachedFormasi, cachedTahapan] = await Promise.all([
+      readLocalCache('formasi'),
+      readLocalCache('tahapan'),
+    ]);
+
+    if (Array.isArray(cachedFormasi?.data) && cachedFormasi.data.length > 0) {
+      allFormasi = hydrateFormasi(cachedFormasi.data);
+      fetchedAt = cachedFormasi.fetchedAt || null;
+      if (!selectedId && allFormasi.length > 0) {
+        selectedId = allFormasi[0].id;
+      }
+      loading = false;
+    }
+
+    if (Array.isArray(cachedTahapan?.data) && cachedTahapan.data.length > 0) {
+      tahapanData = cachedTahapan.data;
+      tahapanLoading = false;
+    }
+
+    await fetchData({
+      formasiCachedAt: cachedFormasi?.fetchedAt ?? null,
+      tahapanCachedAt: cachedTahapan?.fetchedAt ?? null,
+    });
   }
 
   function handleSelectFormasi(id, { isRandom = false } = {}) {
@@ -247,7 +297,7 @@
       // Ignore storage errors
     }
     loadFavorites();
-    fetchData();
+    initData();
   });
 
   $effect(() => {
